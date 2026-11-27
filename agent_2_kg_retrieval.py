@@ -385,6 +385,16 @@ class KnowledgeGraphRetrievalAgent:
         selected_nodes = ranked_nodes[:max(number * 4, 20)]
         retrieved_questions = [self.build_reference_question(node) for node in selected_nodes]
 
+        # Retrieve NCERT textbook grounding passages alongside KG fallback
+        textbook_passages = []
+        try:
+            from textbook_retrieval import NCERTTextbookRetriever
+            ncert_retriever = NCERTTextbookRetriever()
+            ncert_query = " ".join(p for p in [str(topic or ""), str(concept or "")] if p and p.upper() != "ALL").strip()
+            textbook_passages = ncert_retriever.retrieve(ncert_query or "Chemistry", top_k=3)
+        except Exception:
+            pass
+
         result = {
             "requirements": {
                 "Number": number,
@@ -397,7 +407,9 @@ class KnowledgeGraphRetrievalAgent:
             },
             "retrieved_count": len(retrieved_questions),
             "fallback_used": fallback_used,
-            "questions": retrieved_questions
+            "questions": retrieved_questions,
+            "textbook_passages": textbook_passages,
+            "ncert_count": len(textbook_passages),
         }
 
         # Save results

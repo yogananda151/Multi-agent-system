@@ -83,6 +83,48 @@ Generate original questions using the specified requirements and JEE Chemistry d
 
         return "\n".join(lines).strip()
 
+    def build_communities_section(self, retrieved_context: dict) -> str:
+        """Formats GraphRAG global community clusters for cross-topic synthesis."""
+        if not retrieved_context:
+            return ""
+        comms = retrieved_context.get("global_communities", [])
+        if not comms:
+            return ""
+        lines = ["GRAPHRAG GLOBAL CONCEPT COMMUNITIES\n"]
+        for c in comms[:2]:
+            lines.append(f"- {c.get('title', 'Cluster')} ({c.get('algorithm', 'louvain')}): {c.get('summary', '')}")
+        return "\n".join(lines).strip()
+
+    def build_ncert_section(self, retrieved_context: dict) -> str:
+        """Formats retrieved NCERT Class 11/12 textbook passages for factual explanation grounding."""
+        if not retrieved_context:
+            return ""
+        passages = retrieved_context.get("textbook_passages", [])
+        if not passages:
+            return ""
+
+        lines = ["NCERT TEXTBOOK GROUNDING (FACTUAL REFERENCE)\n"]
+        for i, p in enumerate(passages[:3], start=1):
+            chapter = p.get("chapter", "Chemistry")
+            section = p.get("section", "Core Concept")
+            score = p.get("score", 0.0)
+            lines.append(f"PASSAGE {i} [{chapter} | {section} | Score: {score}]")
+            lines.append(p.get("text", "").strip())
+            lines.append("-" * 40)
+        return "\n".join(lines).strip()
+
+    def build_communities_section(self, retrieved_context: dict) -> str:
+        """Formats GraphRAG global community clusters for cross-topic synthesis."""
+        if not retrieved_context:
+            return ""
+        comms = retrieved_context.get("global_communities", [])
+        if not comms:
+            return ""
+        lines = ["GRAPHRAG GLOBAL CONCEPT COMMUNITIES\n"]
+        for c in comms[:2]:
+            lines.append(f"- {c.get('title', 'Cluster')} ({c.get('algorithm', 'louvain')}): {c.get('summary', '')}")
+        return "\n".join(lines).strip()
+
     def build_instructions(self, requirements: dict) -> str:
         """Builds generation guidelines according to examination standard and question type."""
         qtype = str(requirements.get("Type", requirements.get("Question Type", "MCQ"))).strip().lower()
@@ -97,7 +139,14 @@ GENERATION INSTRUCTIONS
 6. Provide comprehensive, step-by-step reasoning in the explanation.
 """
 
-        if any(x in qtype for x in ["mcq", "multiple choice", "objective", "single correct"]):
+        if any(x in qtype for x in ["matrix", "match"]):
+            format_rules = """
+MATRIX-MATCH FORMAT SPECIFICATIONS
+- Provide Column I with 4 entries (A, B, C, D) and Column II with 4 or 5 entries (P, Q, R, S, [T]).
+- Each row in Column I may match one or more items in Column II (e.g., A -> P, Q; B -> R; C -> P, S; D -> T).
+- Provide four distinct combination choices (option_A, option_B, option_C, option_D), single correct_answer (A/B/C/D), and a row-by-row explanation.
+"""
+        elif any(x in qtype for x in ["mcq", "multiple choice", "objective", "single correct"]):
             format_rules = """
 MCQ FORMAT SPECIFICATIONS
 - Every question must provide: Question text, Option A, Option B, Option C, Option D, Correct Answer, Explanation.
@@ -124,7 +173,28 @@ GENERAL FORMAT SPECIFICATIONS
         """Builds strict JSON response schema."""
         qtype = str(requirements.get("Type", requirements.get("Question Type", "MCQ"))).strip().lower()
 
-        if any(x in qtype for x in ["numerical", "integer"]):
+        if any(x in qtype for x in ["matrix", "match"]):
+            return """
+OUTPUT FORMAT
+Return ONLY valid JSON with this exact structure:
+{
+    "questions": [
+        {
+            "question": "Match the chemical species/systems in Column I with all applicable properties in Column II...",
+            "column_1": {"A": "...", "B": "...", "C": "...", "D": "..."},
+            "column_2": {"P": "...", "Q": "...", "R": "...", "S": "...", "T": "..."},
+            "matrix_mapping": {"A": ["P", "Q"], "B": ["R"], "C": ["P", "S"], "D": ["T"]},
+            "option_A": "A -> P, Q; B -> R; C -> P, S; D -> T",
+            "option_B": "A -> P; B -> Q, R; C -> S; D -> T",
+            "option_C": "A -> Q; B -> P, R; C -> T; D -> S",
+            "option_D": "A -> R; B -> P; C -> Q, S; D -> P, T",
+            "correct_answer": "A",
+            "explanation": "Row-by-row chemical justification..."
+        }
+    ]
+}
+""".strip()
+        elif any(x in qtype for x in ["numerical", "integer"]):
             return """
 OUTPUT FORMAT
 Return ONLY valid JSON with this exact structure:
@@ -161,23 +231,30 @@ Return ONLY valid JSON with this exact structure:
         """Assembles the full prompt from components."""
         req_sec = self.build_requirements(requirements)
         ref_sec = self.build_reference_section(retrieved_context)
+        ncert_sec = self.build_ncert_section(retrieved_context)
+        comm_sec = self.build_communities_section(retrieved_context)
         inst_sec = self.build_instructions(requirements)
         fmt_sec = self.build_output_format(requirements)
 
-        prompt = f"""
-You are a Chemistry question generation system specialized in JEE/NEET-style examination questions.
-
-============================================================
-{req_sec}
-============================================================
-{ref_sec}
-============================================================
-{inst_sec}
-============================================================
-{fmt_sec}
-============================================================
-""".strip()
-        return prompt
+        sections = [
+            "You are a Chemistry question generation system specialized in JEE/NEET-style examination questions.",
+            "=" * 60,
+            req_sec,
+            "=" * 60,
+            ref_sec,
+        ]
+        if ncert_sec:
+            sections.extend(["=" * 60, ncert_sec])
+        if comm_sec:
+            sections.extend(["=" * 60, comm_sec])
+        sections.extend([
+            "=" * 60,
+            inst_sec,
+            "=" * 60,
+            fmt_sec,
+            "=" * 60,
+        ])
+        return "\n".join(sections).strip()
 
     def save_prompt(
         self,

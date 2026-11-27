@@ -220,14 +220,25 @@ class ChemistryKnowledgeGraph:
         self.graph = None
 
     def build(self, dataset=None):
-        """Builds NetworkX Knowledge Graph from the dataset."""
+        """Builds NetworkX Knowledge Graph from the dataset or NTA cached corpus."""
         if dataset is None:
+            loaded = False
             try:
                 from datasets import load_dataset
-            except ImportError:
-                raise ImportError("Please install datasets via: pip install datasets")
-            print(f"Loading '{DATASET_NAME}'...")
-            dataset = load_dataset(DATASET_NAME, data_dir=DATASET_CONFIG)
+                print(f"Loading '{DATASET_NAME}'...")
+                try:
+                    dataset = load_dataset(DATASET_NAME, data_dir=DATASET_CONFIG)
+                    loaded = True
+                except Exception:
+                    dataset = load_dataset(DATASET_NAME)
+                    loaded = True
+            except Exception as e:
+                print(f"Notice: HuggingFace dataset load fallback ({e}). Loading local NTA corpus...")
+
+            if not loaded:
+                from data_preprocessing import load_full_nta_corpus
+                df_corpus = load_full_nta_corpus()
+                dataset = {"train": df_corpus.to_dict(orient="records")}
 
         print("Constructing Knowledge Graph...")
         G = nx.DiGraph()

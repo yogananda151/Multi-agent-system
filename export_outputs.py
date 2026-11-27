@@ -8,6 +8,7 @@ import os
 import shutil
 import argparse
 from config import OUTPUT_DIR, ZIP_OUTPUT_PATH
+from build_sft_dataset import build_sft_splits
 
 
 def package_outputs(output_dir=OUTPUT_DIR, zip_base_name=ZIP_OUTPUT_PATH):
@@ -72,7 +73,11 @@ def main():
     parser = argparse.ArgumentParser(description="Package Chemistry Multi-Agent outputs into a zip archive.")
     parser.add_argument("--dir", type=str, default=OUTPUT_DIR, help="Outputs directory.")
     parser.add_argument("--zip", type=str, default=ZIP_OUTPUT_PATH, help="Base path for zip archive (without .zip).")
+    parser.add_argument("--build-splits", action="store_true", help="Also build 80/10/10 SFT train/val/test splits before zipping.")
     args = parser.parse_args()
+
+    if args.build_splits:
+        build_sft_splits()
 
     package_outputs(output_dir=args.dir, zip_base_name=args.zip)
 

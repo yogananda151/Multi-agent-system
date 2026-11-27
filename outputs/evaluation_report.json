@@ -1,0 +1,99 @@
+{
+    "total_questions": 3,
+    "format_compliance_score": 100.0,
+    "syllabus_compliance_score": 100.0,
+    "verification_pass_rate": 100.0,
+    "difficulty_calibration_score": 100.0,
+    "overall_quality_score": 100.0,
+    "session_verification_log": {
+        "total_candidates": 3,
+        "passed": 3,
+        "failed": 0,
+        "retried": 0,
+        "self_critic_passed": 3,
+        "pass_rate": 100.0,
+        "topic": "Chemical Kinetics",
+        "difficulty": "Moderate",
+        "question_format": "MCQ",
+        "failures": [],
+        "timestamp": "2026-11-27T11:29:14"
+    },
+    "per_question": [
+        {
+            "index": 1,
+            "topic": "Chemical Kinetics",
+            "question_format": "MCQ",
+            "format_compliance": {
+                "compliant": true,
+                "stem_word_count": 31,
+                "reasons": []
+            },
+            "syllabus_compliance": {
+                "compliant": true,
+                "violations": []
+            },
+            "deterministic_verified": true,
+            "verification_message": "First-order rate constant k verified from explanation: 0.02.",
+            "difficulty_calibration": {
+                "requested_difficulty": "Moderate",
+                "estimated_difficulty": "Moderate",
+                "calibrated": true,
+                "bloom_level": "Analyze",
+                "concept_count": 2,
+                "math_steps": 4,
+                "cognitive_load_score": 5.3
+            }
+        },
+        {
+            "index": 2,
+            "topic": "Chemical Kinetics",
+            "question_format": "MCQ",
+            "format_compliance": {
+                "compliant": true,
+                "stem_word_count": 35,
+                "reasons": []
+            },
+            "syllabus_compliance": {
+                "compliant": true,
+                "violations": []
+            },
+            "deterministic_verified": true,
+            "verification_message": "Arrhenius parameters verified.",
+            "difficulty_calibration": {
+                "requested_difficulty": "Moderate",
+                "estimated_difficulty": "Moderate",
+                "calibrated": true,
+                "bloom_level": "Analyze",
+                "concept_count": 2,
+                "math_steps": 4,
+                "cognitive_load_score": 5.3
+            }
+        },
+        {
+            "index": 3,
+            "topic": "Chemical Kinetics",
+            "question_format": "MCQ",
+            "format_compliance": {
+                "compliant": true,
+                "stem_word_count": 33,
+                "reasons": []
+            },
+            "syllabus_compliance": {
+                "compliant": true,
+                "violations": []
+            },
+            "deterministic_verified": true,
+            "verification_message": "Zero-order parameters verified.",
+            "difficulty_calibration": {
+                "requested_difficulty": "Moderate",
+                "estimated_difficulty": "Moderate",
+                "calibrated": true,
+                "bloom_level": "Apply",
+                "concept_count": 2,
+                "math_steps": 6,
+                "cognitive_load_score": 5.1
+            }
+        }
+    ],
+    "timestamp": "2026-11-27T11:29:14"
+}

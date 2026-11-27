@@ -371,6 +371,177 @@ class TestChemistrySystem(unittest.TestCase):
             self.assertEqual(meta.get("source"), "CD-NS-KG-MAS Synthetic Augmentation")
         print("\n[PASS] SFT export with identical verified objects verified.")
 
+    def test_16_matrix_match_generation_validation_and_export(self):
+        """Test JEE Advanced Matrix-Match parsing, generation, deterministic validation, and HTML/DOCX table export."""
+        from agent_1_requirement_analysis import RequirementAnalysisAgent
+        from agent_4_question_generation import MultimodalChemistryAgent, generate_matrix_match_question
+        from verification.deterministic_validator import DeterministicValidator
+        from config import AGENT4_OUTPUT_HTML, AGENT4_OUTPUT_DOCX
+
+        a1 = RequirementAnalysisAgent()
+        reqs = a1.analyze("Generate 2 hard matrix-match questions on Coordination Compounds")
+        self.assertEqual(reqs["Question Type"], "Matrix-Match")
+
+        mm_q = generate_matrix_match_question(topic="Coordination Compounds", difficulty="Hard", target_key="B")
+        self.assertEqual(mm_q["question_format"], "Matrix-Match")
+        self.assertEqual(len(mm_q["column_1"]), 4)
+        self.assertIn(len(mm_q["column_2"]), (4, 5))
+        passed, msg = DeterministicValidator.validate(mm_q)
+        self.assertTrue(passed, msg)
+
+        agent4 = MultimodalChemistryAgent()
+        qs = agent4.generate(total_count=2, mode="text", topic="General Organic Chemistry", question_format="Matrix-Match")
+        self.assertEqual(len(qs), 2)
+        for q in qs:
+            self.assertEqual(q["question_format"], "Matrix-Match")
+            ok, vmsg = DeterministicValidator.validate(q)
+            self.assertTrue(ok, vmsg)
+
+        with open(AGENT4_OUTPUT_HTML, "r", encoding="utf-8") as hf:
+            html_content = hf.read()
+        self.assertIn("Column I", html_content)
+        self.assertIn("Column II", html_content)
+        self.assertTrue(os.path.exists(AGENT4_OUTPUT_DOCX))
+        print("\n[PASS] Matrix-Match generation, deterministic validation, and HTML/DOCX export verified.")
+
+    def test_17_chempy_symbolic_stoichiometry_validator(self):
+        """Test ChemPy symbolic reaction balancing and stoichiometry verification."""
+        from verification.chempy_validator import ChempyValidator, HAS_CHEMPY
+        from verification.deterministic_validator import DeterministicValidator
+
+        self.assertTrue(HAS_CHEMPY, "chempy must be installed in active environment")
+        ok, msg, info = ChempyValidator.verify_reaction_string("MnO4- + 8 H+ + 5 Fe2+ -> Mn2+ + 5 Fe3+ + 4 H2O")
+        self.assertTrue(ok, msg)
+        self.assertEqual(info["delta_n"], -4)
+
+        bad_ok, bad_msg, _ = ChempyValidator.verify_reaction_string("H2 + O2 -> H2O")
+        self.assertFalse(bad_ok)
+        self.assertIn("imbalance", bad_msg.lower())
+
+        q_redox = {
+            "topic": "Redox Reactions",
+            "image_family": "redox",
+            "reaction": "Cr2O7^2- + 14 H+ + 6 Fe2+ -> 2 Cr3+ + 6 Fe3+ + 7 H2O",
+            "question": "In acidic medium, how many moles of Fe2+ are oxidized by 1 mol of dichromate ion?",
+            "option_A": "6 mol",
+            "option_B": "3 mol",
+            "option_C": "1 mol",
+            "option_D": "14 mol",
+            "correct_answer": "A",
+            "stoich_target": {"given_species": "Cr2O7-2", "target_species": "Fe+2", "given_moles": 1.0},
+            "explanation": "Balanced ionic equation requires 6 mol Fe2+ per 1 mol Cr2O7^2-.",
+        }
+        v_ok, v_msg = DeterministicValidator.validate(q_redox)
+        self.assertTrue(v_ok, v_msg)
+        print("\n[PASS] ChemPy symbolic redox & stoichiometry validation verified.")
+
+    def test_18_ncert_rag_and_global_communities_in_agent2_agent3(self):
+        """Test NCERT Chroma passages and GraphRAG global communities wired into Agent 2 & Agent 3."""
+        from hybrid_graph_rag import HybridGraphRAGEngine
+        from agent_3_prompt_construction import PromptConstructionAgent
+
+        rag = HybridGraphRAGEngine()
+        reqs = {"Topic": "Chemical Kinetics", "Difficulty": "Hard", "Number": 2}
+        ctx = rag.retrieve(reqs, top_k=2)
+        rag.close()
+
+        self.assertIn("textbook_passages", ctx)
+        self.assertGreaterEqual(len(ctx["textbook_passages"]), 1)
+        self.assertIn("global_communities", ctx)
+        self.assertGreaterEqual(len(ctx["global_communities"]), 1)
+
+        agent3 = PromptConstructionAgent()
+        prompt = agent3.build_prompt(reqs, ctx)
+        self.assertIn("NCERT TEXTBOOK GROUNDING", prompt)
+        self.assertIn("GRAPHRAG GLOBAL CONCEPT COMMUNITIES", prompt)
+        print("\n[PASS] NCERT Chroma RAG + GraphRAG Global Communities in Agent 2 & 3 verified.")
+
+    def test_19_dpo_distractor_ranker_and_verification_logging(self):
+        """Test DPO DistractorRanker, SelfCriticEvaluator, verification_log.json, and DPO pairs JSONL."""
+        from specialized_agents import DistractorRanker
+        from agent_4_question_generation import MultimodalChemistryAgent
+        from config import VERIFICATION_LOG_PATH, DPO_PAIRS_JSONL
+
+        ranker = DistractorRanker()
+        ranked = ranker.rank_numerical(
+            0.04,
+            [
+                ("0.0800 min⁻¹", 0.08, "Doubled slope", 0.94),
+                ("0.0200 min⁻¹", 0.02, "Halved slope", 0.92),
+                ("0.0921 min⁻¹", 0.0921, "Factor 2.303", 0.95),
+                ("0.0600 min⁻¹", 0.06, "1.5x error", 0.80),
+                ("0.4000 min⁻¹", 0.40, "10x decimal error", 0.25),
+                ("-0.0400 min⁻¹", -0.04, "Negative sign", 0.10),
+            ],
+            topic="Chemical Kinetics",
+        )
+        self.assertEqual(len(ranked["chosen"]), 3)
+        self.assertEqual(len(ranked["rejected"]), 3)
+        self.assertGreaterEqual(len(ranked["preference_pairs"]), 1)
+
+        agent4 = MultimodalChemistryAgent()
+        qs = agent4.generate(total_count=2, mode="image", topic="Chemical Kinetics")
+        self.assertTrue(os.path.exists(VERIFICATION_LOG_PATH))
+        self.assertTrue(os.path.exists(DPO_PAIRS_JSONL))
+        with open(VERIFICATION_LOG_PATH, "r", encoding="utf-8") as vf:
+            vlog = json.load(vf)
+        self.assertGreaterEqual(vlog["passed"], 2)
+        self.assertGreater(vlog["pass_rate"], 0.0)
+        self.assertIn("self_critic", qs[0])
+        self.assertTrue(qs[0]["self_critic"]["passed"])
+        print("\n[PASS] DPO DistractorRanker, Self-Critic, and Verification Logging verified.")
+
+    def test_20_difficulty_estimator_and_evaluation_benchmark(self):
+        """Test Cognitive Load DifficultyEstimator and 4-metric evaluate_quality benchmark."""
+        from difficulty_estimator import DifficultyEstimator
+        from evaluate_quality import evaluate_questions
+        from agent_4_question_generation import MultimodalChemistryAgent
+        from config import EVALUATION_REPORT_PATH
+
+        agent4 = MultimodalChemistryAgent()
+        qs = agent4.generate(total_count=3, mode="image", topic="Chemical Kinetics", difficulty="Moderate")
+        est = DifficultyEstimator.estimate(qs[0])
+        self.assertIn(est["estimated_difficulty"], ["Easy", "Moderate", "Hard"])
+        self.assertIn("bloom_level", est)
+
+        report = evaluate_questions(qs, output_path=EVALUATION_REPORT_PATH)
+        self.assertEqual(report["total_questions"], 3)
+        self.assertEqual(report["syllabus_compliance_score"], 100.0)
+        self.assertEqual(report["verification_pass_rate"], 100.0)
+        self.assertGreaterEqual(report["format_compliance_score"], 66.0)
+        self.assertGreaterEqual(report["difficulty_calibration_score"], 66.0)
+        self.assertTrue(os.path.exists(EVALUATION_REPORT_PATH))
+        print("\n[PASS] DifficultyEstimator and 4-Metric Evaluation Benchmark verified.")
+
+    def test_21_sft_stratified_splits_and_qlora_dry_run(self):
+        """Test 80/10/10 stratified SFT train/val/test splits and QLoRA dry-run recipe validation."""
+        from build_sft_dataset import build_sft_splits
+        from qlora_finetune import run_qlora_finetuning
+        from config import (
+            SFT_AUGMENTED_TRAIN_JSONL,
+            SFT_AUGMENTED_VAL_JSONL,
+            SFT_AUGMENTED_TEST_JSONL,
+            SFT_DATASET_MANIFEST_JSON,
+        )
+
+        manifest = build_sft_splits(include_base_corpus=True)
+        self.assertGreater(manifest["total_records"], 100)
+        self.assertTrue(os.path.exists(SFT_AUGMENTED_TRAIN_JSONL))
+        self.assertTrue(os.path.exists(SFT_AUGMENTED_VAL_JSONL))
+        self.assertTrue(os.path.exists(SFT_AUGMENTED_TEST_JSONL))
+        self.assertTrue(os.path.exists(SFT_DATASET_MANIFEST_JSON))
+
+        sizes = manifest["split_sizes"]
+        self.assertEqual(sizes["train"] + sizes["val"] + sizes["test"], manifest["total_records"])
+        self.assertGreater(sizes["train"], sizes["val"])
+        self.assertGreater(sizes["train"], sizes["test"])
+
+        summary = run_qlora_finetuning(dry_run=True)
+        self.assertEqual(summary["status"], "dry_run_validated")
+        self.assertEqual(summary["lora"]["r"], 16)
+        self.assertEqual(summary["lora"]["lora_alpha"], 32)
+        print("\n[PASS] Stratified SFT 80/10/10 splits and QLoRA dry-run validation verified.")
+
 
 if __name__ == "__main__":
     unittest.main()

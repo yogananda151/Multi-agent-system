@@ -41,11 +41,18 @@ class HybridGraphRAGEngine:
     with Qdrant dense vector search and multi-modal chemical retrieval.
     """
 
-    def __init__(self, vector_store: Optional[ChemistryVectorStore] = None):
+    def __init__(self, vector_store: Optional[ChemistryVectorStore] = None, enable_ncert: bool = True):
         if vector_store is not None:
             self.vs = vector_store
         else:
             self.vs = ChemistryVectorStore()
+        self.textbook_retriever = None
+        if enable_ncert:
+            try:
+                from textbook_retrieval import NCERTTextbookRetriever
+                self.textbook_retriever = NCERTTextbookRetriever()
+            except Exception as e:
+                print(f"NCERT textbook retriever initialization note: {e}")
 
     def reciprocal_rank_fusion(
         self,
@@ -207,12 +214,38 @@ class HybridGraphRAGEngine:
         verified_count = len(selected_questions)
         print(f"Selected {verified_count} top-tier exemplar questions via GraphRAG.")
 
+        # 5. NCERT Textbook RAG Grounding (ChromaDB top-3 passages)
+        textbook_passages = []
+        if self.textbook_retriever is not None:
+            try:
+                ncert_query = " ".join(p for p in [topic if topic.upper() != "ALL" else "Chemistry", subtopic] if p).strip()
+                if cross_chapter_info:
+                    ncert_query = f"{cross_chapter_info['concept_A']} {cross_chapter_info['concept_B']} {ncert_query}".strip()
+                textbook_passages = self.textbook_retriever.retrieve(ncert_query or "Chemistry", top_k=3)
+                print(f"Retrieved {len(textbook_passages)} NCERT textbook grounding passages via ChromaDB.")
+            except Exception as e:
+                print(f"NCERT retrieval warning: {e}")
+
+        # 6. Global Community Detection (GraphRAG global clusters)
+        global_communities = []
+        try:
+            from graph_communities import GraphCommunityDetector
+            detector = GraphCommunityDetector()
+            global_communities = detector.query_communities(topic=topic, max_communities=3)
+            print(f"Identified {len(global_communities)} GraphRAG global concept communities.")
+        except Exception as e:
+            print(f"GraphRAG community detection note: {e}")
+
         retrieval_output = {
             "requirements": requirements,
             "retrieved_count": verified_count,
             "retrieval_method": "Hybrid GraphRAG (Qdrant + FastEmbed + RRF)",
+            "ncert_retrieval_method": "ChromaDB + FastEmbed (BAAI/bge-small-en-v1.5)",
             "fallback_used": (verified_count == 0),
             "questions": selected_questions,
+            "textbook_passages": textbook_passages,
+            "ncert_count": len(textbook_passages),
+            "global_communities": global_communities,
             "topic": topic,
             "difficulty": difficulty,
             "cross_chapter_coupling": cross_chapter_info,

@@ -102,7 +102,9 @@ class RequirementAnalysisAgent:
                 number = 5  # default if not specified
 
         # 2. EXTRACT QUESTION TYPE
-        if re.search(r"\b(assertion[- ]reason|assertion and reason|assertion)\b", request):
+        if re.search(r"\b(matrix[- ]match|matrix match|match the following|column[- ]i)\b", request):
+            question_type = "Matrix-Match"
+        elif re.search(r"\b(assertion[- ]reason|assertion and reason|assertion)\b", request):
             question_type = "Assertion-Reason"
         elif re.search(r"\b(numerical|numericals|integer type|integer|section b)\b", request):
             question_type = "Numerical"

@@ -230,6 +230,39 @@ NCERT_CORE_SYLLABUS = [
             "link amino acid residues through condensation. Nucleic acids DNA and RNA consist of nucleotide units containing "
             "pentose sugar, phosphoric acid, and heterocyclic purine/pyrimidine nitrogenous bases."
         )
+    },
+    {
+        "chapter": "Redox Reactions",
+        "class": 11,
+        "section": "Oxidation Number, Disproportionation, and Balancing",
+        "text": (
+            "Oxidation involves loss of electrons (increase in oxidation number) and reduction involves gain of electrons. "
+            "In acidic medium, half-reactions are balanced using H+ and H2O, whereas basic medium uses OH- and H2O. "
+            "In disproportionation reactions, an element in an intermediate oxidation state simultaneously undergoes both "
+            "oxidation and reduction (e.g., Cl2 in NaOH forming Cl- and ClO-, or P4 forming PH3 and H2PO2-)."
+        )
+    },
+    {
+        "chapter": "Alcohols, Phenols and Ethers",
+        "class": 12,
+        "section": "Acidity of Phenols, Lucas Test, and Williamson Synthesis",
+        "text": (
+            "Phenols are stronger acids than alcohols because phenoxide ion is resonance-stabilized across the aromatic ring. "
+            "Lucas reagent (conc. HCl + anhydrous ZnCl2) distinguishes 3° alcohols (immediate turbidity), 2° alcohols (5 min), "
+            "and 1° alcohols (no room-temperature turbidity). Williamson ether synthesis reacts alkoxide with primary alkyl halide "
+            "via SN2 mechanism; tertiary alkyl halides undergo elimination to alkenes instead."
+        )
+    },
+    {
+        "chapter": "Amines",
+        "class": 12,
+        "section": "Basicity of Amines, Hinsberg Test, and Diazonium Coupling",
+        "text": (
+            "In aqueous solution, aliphatic amine basicity is governed by inductive (+I), solvation (hydrogen bonding), and steric "
+            "effects: (C2H5)2NH > (C2H5)3N > C2H5NH2 > NH3, whereas for methylamines (CH3)2NH > CH3NH2 > (CH3)3N > NH3. "
+            "Gabriel phthalimide synthesis prepares pure primary aliphatic amines without aryl halides. Benzene diazonium salts "
+            "undergo Sandmeyer reactions with CuCl/CuBr/CuCN and azo coupling with phenols and anilines."
+        )
     }
 ]
 
@@ -238,19 +271,37 @@ class FastEmbedEmbedding(EmbeddingFunction):
     """
     ChromaDB compatible embedding function adapter for FastEmbed ONNX models.
     Default model: BAAI/bge-small-en-v1.5 (384-dimensional dense semantic vectors).
+    Falls back cleanly to LightweightEmbedder if FastEmbed cache is unavailable offline.
     """
 
     def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5"):
         self.model_name = model_name
-        from fastembed import TextEmbedding
-        self.embedder = TextEmbedding(model_name=model_name)
+        self.embedder = None
+        self.fallback = None
+        try:
+            from fastembed import TextEmbedding
+            try:
+                self.embedder = TextEmbedding(model_name=model_name, local_files_only=True)
+            except Exception:
+                import socket
+                with socket.create_connection(("huggingface.co", 443), timeout=1.5):
+                    pass
+                self.embedder = TextEmbedding(model_name=model_name)
+        except Exception:
+            from vector_store import LightweightEmbedder
+            self.fallback = LightweightEmbedder(dim=384)
+
+    @staticmethod
+    def name() -> str:
+        return "fastembed_bge_small_v1_5"
 
     def __call__(self, input: Documents) -> Embeddings:
         """Embeds a batch of text documents."""
-        # Convert all to string
         clean_docs = [str(doc) for doc in input]
-        vectors = list(self.embedder.embed(clean_docs))
-        return [v.tolist() for v in vectors]
+        if self.embedder is not None:
+            vectors = list(self.embedder.embed(clean_docs))
+            return [v.tolist() for v in vectors]
+        return self.fallback.embed_texts(clean_docs)
 
     def embed_documents(self, input: Any) -> Embeddings:
         if isinstance(input, str):
@@ -281,8 +332,8 @@ class NCERTTextbookRetriever:
             metadata={"description": "NCERT Class 11 and 12 Chemistry Textbook Corpus"}
         )
 
-        # Seed core syllabus if empty
-        if self.collection.count() == 0:
+        # Seed core syllabus if empty or expanded
+        if self.collection.count() < len(NCERT_CORE_SYLLABUS):
             self._seed_core_syllabus()
 
     def _seed_core_syllabus(self):
@@ -301,7 +352,7 @@ class NCERTTextbookRetriever:
             })
             ids.append(qid)
 
-        self.collection.add(documents=docs, metadatas=metas, ids=ids)
+        self.collection.upsert(documents=docs, metadatas=metas, ids=ids)
         print(f"[NCERTTextbookRetriever] Initialized with {len(ids)} core syllabus textbook modules.")
 
     def ingest_ncert(self, pdf_paths: List[str], chunk_size: int = 500, chunk_overlap: int = 100) -> int:

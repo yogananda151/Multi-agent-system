@@ -32,28 +32,43 @@ except ImportError:
 class LightweightEmbedder:
     """
     Robust embedding generator that supports FastEmbed / SentenceTransformers
-    with graceful fallback to Scikit-Learn Tfidf + TruncatedSVD for deterministic
-    offline vectorization.
+    with graceful fallback to Scikit-Learn HashingVectorizer or NumPy feature hashing
+    for deterministic offline vectorization.
     """
     def __init__(self, dim: int = 384):
         self.dim = dim
         self.backend = None
         self.model = None
 
-        # 1. Try FastEmbed (Qdrant native ONNX runtime)
+        # 1. Try FastEmbed (Qdrant native ONNX runtime): local cache first, then download if reachable
         try:
             from fastembed import TextEmbedding
-            self.model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
-            self.backend = "fastembed"
-            print("Embedding backend: FastEmbed (BAAI/bge-small-en-v1.5)")
-            return
+            try:
+                self.model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5", local_files_only=True)
+                self.backend = "fastembed"
+                print("Embedding backend: FastEmbed (BAAI/bge-small-en-v1.5, local cache)")
+                return
+            except Exception:
+                import socket
+                with socket.create_connection(("huggingface.co", 443), timeout=1.5):
+                    pass
+                self.model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+                self.backend = "fastembed"
+                print("Embedding backend: FastEmbed (BAAI/bge-small-en-v1.5)")
+                return
         except Exception:
             pass
 
-        # 2. Try SentenceTransformers
+        # 2. Try SentenceTransformers (local cache first, then online if reachable)
         try:
             from sentence_transformers import SentenceTransformer
-            self.model = SentenceTransformer("all-MiniLM-L6-v2")
+            try:
+                self.model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+            except Exception:
+                import socket
+                with socket.create_connection(("huggingface.co", 443), timeout=1.5):
+                    pass
+                self.model = SentenceTransformer("all-MiniLM-L6-v2")
             self.backend = "sentence_transformers"
             print("Embedding backend: SentenceTransformers (all-MiniLM-L6-v2)")
             return
@@ -61,10 +76,18 @@ class LightweightEmbedder:
             pass
 
         # 3. Fallback: HashingVectorizer + L2 normalization (Deterministic 384-D)
-        from sklearn.feature_extraction.text import HashingVectorizer
-        self.model = HashingVectorizer(n_features=self.dim, norm='l2', alternate_sign=False)
-        self.backend = "hashing_l2"
-        print(f"Embedding backend: Deterministic Normalized HashingVectorizer ({self.dim}-D)")
+        try:
+            from sklearn.feature_extraction.text import HashingVectorizer
+            self.model = HashingVectorizer(n_features=self.dim, norm='l2', alternate_sign=False)
+            self.backend = "hashing_l2"
+            print(f"Embedding backend: Deterministic Normalized HashingVectorizer ({self.dim}-D)")
+            return
+        except Exception:
+            pass
+
+        # 4. Zero-dependency NumPy deterministic word-hash fallback
+        self.backend = "numpy_hashing"
+        print(f"Embedding backend: Deterministic NumPy Hashing ({self.dim}-D)")
 
     def embed_texts(self, texts: List[str]) -> List[List[float]]:
         if not texts:
@@ -76,13 +99,25 @@ class LightweightEmbedder:
         elif self.backend == "sentence_transformers":
             embeddings = self.model.encode(texts, normalize_embeddings=True)
             return [e.tolist() for e in embeddings]
-        else:
+        elif self.backend == "hashing_l2":
             sparse_matrix = self.model.transform(texts)
             dense = sparse_matrix.toarray()
-            # Normalize to unit length
             norms = np.linalg.norm(dense, axis=1, keepdims=True)
             norms[norms == 0] = 1.0
             return (dense / norms).tolist()
+        else:
+            import hashlib
+            vectors = []
+            for text in texts:
+                vec = np.zeros(self.dim, dtype=float)
+                for tok in re.findall(r"[a-z0-9]+", str(text).lower()):
+                    idx = int(hashlib.md5(tok.encode("utf-8")).hexdigest(), 16) % self.dim
+                    vec[idx] += 1.0
+                norm = np.linalg.norm(vec)
+                if norm > 0:
+                    vec = vec / norm
+                vectors.append(vec.tolist())
+            return vectors
 
     def embed_query(self, text: str) -> List[float]:
         return self.embed_texts([text])[0]

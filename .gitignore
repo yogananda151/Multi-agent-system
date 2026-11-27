@@ -10,10 +10,15 @@ __pycache__/
 venv/
 env/
 .env
+.venv/
 
-# Database lock files
+# Database lock files and local cache databases
 *.lock
+outputs/qdrant_db/
+outputs/chroma_ncert/
 
-# Large dataset image dumps
+# Large dataset image dumps & large local checkpoints
 outputs/chemistry_images/
+outputs/chemistry_lora_adapter/
+outputs/staging_outputs/
 

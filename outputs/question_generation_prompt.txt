@@ -1,5 +1,4 @@
 You are a Chemistry question generation system specialized in JEE/NEET-style examination questions.
-
 ============================================================
 TARGET REQUIREMENTS
 Subject: Chemistry
@@ -61,6 +60,23 @@ Options:
 (D) $\frac{100}{10 \times 500}$
 Correct Option: A
 ----------------------------------------
+============================================================
+NCERT TEXTBOOK GROUNDING (FACTUAL REFERENCE)
+
+PASSAGE 1 [Haloalkanes and Haloarenes | SN1 and SN2 Substitution Mechanisms | Score: 0.4041]
+SN1 reaction proceeds in two steps via a carbocation intermediate with first-order kinetics (Rate = k[R-X]). It is favored by tertiary halides, polar protic solvents, and results in racemization with slight inversion. SN2 reaction proceeds in a single concerted step with second-order kinetics (Rate = k[R-X][Nu⁻]), favored by primary halides and polar aprotic solvents, resulting in complete Walden inversion of configuration.
+----------------------------------------
+PASSAGE 2 [Coordination Compounds | Crystal Field Theory and Magnetic Moment | Score: 0.3933]
+Crystal Field Theory (CFT) explains d-orbital splitting in octahedral (t2g lower, eg higher, Δo) and tetrahedral (e lower, t2 higher, Δt = 4/9 Δo) ligand environments. Strong-field ligands (e.g. CN⁻, CO) induce pairing with low spin, while weak-field ligands (e.g. F⁻, Cl⁻, H2O) give high spin. Spin-only magnetic moment μ = √(n(n+2)) Bohr Magnetons (BM), where n is the number of unpaired electrons.
+----------------------------------------
+PASSAGE 3 [Hydrocarbons | Electrophilic Addition and Markovnikov's Rule | Score: 0.3757]
+Electrophilic addition of hydrogen halides to unsymmetrical alkenes follows Markovnikov's rule: the electrophile H⁺ adds to the carbon having more hydrogen atoms, yielding the more stable carbocation intermediate. In the presence of peroxides, HBr adds via free radical mechanism yielding anti-Markovnikov product (Kharasch effect).
+----------------------------------------
+============================================================
+GRAPHRAG GLOBAL CONCEPT COMMUNITIES
+
+- Chemical Kinetics & Equilibrium Cluster (louvain): Global community linking 5 chemistry entities across Chemical Kinetics, Equilibrium. Key governing relations: K_eq = k_forward / k_backward; d(ln K)/dT = Delta H / (R * T^2); d(ln K)/dT = ΔH°/RT²; k = Ae^(-Ea/RT).
+- Chemical Bonding and Molecular Structure & Coordination Compounds Cluster (louvain): Global community linking 4 chemistry entities across Chemical Bonding and Molecular Structure, Coordination Compounds. Key governing relations: mu_spin_only = sqrt(n(n+2)) BM.
 ============================================================
 GENERATION INSTRUCTIONS
 1. Generate new Chemistry questions aligned with the target requirements and referenced Knowledge Graph concepts.

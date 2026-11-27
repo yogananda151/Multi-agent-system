@@ -9,6 +9,8 @@ import math
 from collections import Counter
 from typing import Dict, Any, Tuple, Optional
 
+from verification.chempy_validator import ChempyValidator
+
 # Chemistry imports (optional / graceful fallback)
 try:
     from rdkit import Chem
@@ -330,12 +332,91 @@ class DeterministicValidator:
 
         return True, f"Assertion-Reason verified with balanced key ({ca}) and misconception diagnostics."
 
+    @staticmethod
+    def validate_matrix_match(q: dict) -> Tuple[bool, str]:
+        """
+        Validates JEE Advanced-style Matrix-Match questions:
+          - Column I has 4 items (A, B, C, D)
+          - Column II has 4-5 items (P, Q, R, S, [T])
+          - matrix_mapping deterministically maps each Column I row to >= 1 valid Column II key
+          - option_<correct_answer> encodes the exact verified mapping
+          - If matrix_smiles are attached, recomputes RDKit structural/VSEPR invariants
+        """
+        col1 = q.get("column_1")
+        col2 = q.get("column_2")
+        mapping = q.get("matrix_mapping")
+
+        if not isinstance(col1, dict) or set(col1.keys()) != {"A", "B", "C", "D"}:
+            return False, "Matrix-Match column_1 must contain exact keys A, B, C, D."
+        if not isinstance(col2, dict) or len(col2) not in (4, 5):
+            return False, "Matrix-Match column_2 must contain 4 or 5 entries (P-S or P-T)."
+
+        valid_col2_keys = set(col2.keys())
+        if not isinstance(mapping, dict) or set(mapping.keys()) != {"A", "B", "C", "D"}:
+            return False, "Matrix-Match matrix_mapping must map all keys A, B, C, D."
+
+        for row_k, targets in mapping.items():
+            if not isinstance(targets, (list, tuple)) or len(targets) == 0:
+                return False, f"Matrix-Match row {row_k} has no mapped Column II items."
+            for t in targets:
+                if t not in valid_col2_keys:
+                    return False, f"Matrix-Match row {row_k} references invalid Column II key '{t}'."
+
+        # Check RDKit structural verification when SMILES probes are provided
+        smiles_map = q.get("matrix_smiles")
+        check_rules = q.get("matrix_rule_checks")
+        if isinstance(smiles_map, dict) and isinstance(check_rules, dict) and HAS_RDKIT:
+            for row_k, smi in smiles_map.items():
+                mol = Chem.MolFromSmiles(smi)
+                if mol is None:
+                    return False, f"Matrix-Match invalid SMILES for row {row_k}: {smi}"
+                for col2_k in mapping.get(row_k, []):
+                    rule_tag = check_rules.get(col2_k)
+                    if rule_tag == "aromatic_ring":
+                        if mol.GetRingInfo().NumRings() < 1 or not any(a.GetIsAromatic() for a in mol.GetAtoms()):
+                            return False, f"RDKit Matrix-Match failed: row {row_k} ({smi}) has no aromatic ring for {col2_k}."
+                    elif rule_tag == "chiral_center":
+                        chiral = Chem.FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
+                        if len(chiral) < 1:
+                            return False, f"RDKit Matrix-Match failed: row {row_k} ({smi}) lacks chiral center for {col2_k}."
+                    elif rule_tag == "sp2_gt_4":
+                        sp2_cnt = sum(1 for a in mol.GetAtoms() if a.GetSymbol() == "C" and a.GetHybridization() == Chem.HybridizationType.SP2)
+                        if sp2_cnt <= 4:
+                            return False, f"RDKit Matrix-Match failed: row {row_k} ({smi}) has {sp2_cnt} sp2 carbons <= 4."
+                    elif rule_tag == "has_sp3_carbon":
+                        sp3_cnt = sum(1 for a in mol.GetAtoms() if a.GetSymbol() == "C" and a.GetHybridization() == Chem.HybridizationType.SP3)
+                        if sp3_cnt < 1:
+                            return False, f"RDKit Matrix-Match failed: row {row_k} ({smi}) has no sp3 carbon."
+
+        # Canonical representation check against correct option
+        canonical_parts = [f"{r} -> {', '.join(mapping[r])}" for r in ["A", "B", "C", "D"]]
+        canonical_str = "; ".join(canonical_parts)
+        ca = str(q.get("correct_answer", "")).strip().upper()
+        if ca not in ["A", "B", "C", "D"]:
+            return False, f"Matrix-Match correct_answer must be A, B, C, or D; got '{ca}'."
+
+        target_opt = str(q.get(f"option_{ca}", "")).strip()
+        norm_canon = re.sub(r"\s+", "", canonical_str.replace("→", "->"))
+        norm_target = re.sub(r"\s+", "", target_opt.replace("→", "->"))
+        if norm_canon != norm_target:
+            return False, f"Matrix-Match option_{ca} '{target_opt}' does not match verified mapping '{canonical_str}'."
+
+        opts = [str(q.get(f"option_{k}", "")).strip() for k in ["A", "B", "C", "D"]]
+        if len(set(opts)) != 4 or any(not o for o in opts):
+            return False, "Matrix-Match options A-D must all be populated and distinct."
+
+        return True, f"Matrix-Match verified deterministically ({canonical_str})."
+
     @classmethod
     def validate(cls, q: dict) -> Tuple[bool, str]:
         """
         Dispatches question to deterministic validator based on question format or image family.
         """
         q_format = q.get("question_format", "MCQ")
+
+        # 0. Matrix-Match validator
+        if q_format == "Matrix-Match" or (isinstance(q.get("column_1"), dict) and isinstance(q.get("column_2"), dict)):
+            return cls.validate_matrix_match(q)
 
         # 1. Assertion-Reason validator
         if q_format == "Assertion-Reason" or "assertion" in str(q.get("question", "")).lower():
@@ -367,11 +448,23 @@ class DeterministicValidator:
             "org_combustion": cls.validate_stoichiometry,
             "org_molar_mass": cls.validate_stoichiometry,
             "org_dbe": cls.validate_stoichiometry,
+            "redox": ChempyValidator.validate,
+            "ionic": ChempyValidator.validate,
+            "stoichiometry": ChempyValidator.validate,
         }
 
         validator = validator_map.get(family)
         if validator:
             return validator(q)
+
+        # Optional ChemPy symbolic stoichiometry check for reaction/redox/ionic questions
+        topic_low = str(q.get("topic", "")).lower()
+        if q.get("reaction") or any(k in family for k in ["redox", "ionic", "stoich"]) or any(
+            k in topic_low for k in ["redox", "ionic", "stoichiometry"]
+        ):
+            ok, msg = ChempyValidator.validate(q)
+            if not ok:
+                return False, msg
 
         # Generic baseline checks for other questions
         ca = str(q.get("correct_answer", "")).strip()

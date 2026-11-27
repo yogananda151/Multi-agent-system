@@ -33,6 +33,7 @@ class ChemistryMultiAgentPipeline:
         image_count: int = None,
         difficulty: str = None,
         topic: str = None,
+        question_format: str = None,
     ):
         print("\n" + "=" * 70)
         print("CHEMISTRY MULTI-AGENT QUESTION GENERATION PIPELINE")
@@ -61,6 +62,8 @@ class ChemistryMultiAgentPipeline:
             requirements["Difficulty"] = difficulty
         if topic is not None:
             requirements["Topic"] = topic
+        if question_format is not None:
+            requirements["Question Type"] = question_format
 
         agent_1.save_requirements(requirements, AGENT1_REQUIREMENTS_PATH)
         print(f"Agent 1 Requirements:\n{json.dumps(requirements, indent=2)}")
@@ -140,6 +143,11 @@ def main():
         help="Explicit difficulty override."
     )
     parser.add_argument(
+        "--format", type=str, default=None,
+        choices=["MCQ", "Assertion-Reason", "Numerical", "Matrix-Match"],
+        help="Explicit question format override."
+    )
+    parser.add_argument(
         "--interactive", action="store_true",
         help="Run in interactive CLI mode."
     )
@@ -160,6 +168,7 @@ def main():
         image_count=args.image_count,
         difficulty=args.difficulty,
         topic=args.topic,
+        question_format=args.format,
     )
 
 

@@ -127,61 +127,237 @@ class ConstraintAgent:
 
 
 # ==============================================================================
+# 2B. DPO-INSPIRED DISTRACTOR RANKER & PREFERENCE PAIR OPTIMIZER
+# ==============================================================================
+class DistractorRanker:
+    """
+    Lightweight DPO-inspired Distractor Preference Optimizer (Rafailov et al. 2023).
+    Scores candidate distractors via:
+        plausibility = concept_distance * (1 - trivial_flag)
+    Selects top-3 misconception-grounded distractors and logs (chosen, rejected) pairs.
+    """
+
+    CONCEPTUAL_MISCONCEPTION_BANK = {
+        "kinetics": {
+            "Moderate": [
+                ("Inverted slope delta_x / delta_y calculation", 0.90),
+                ("Used half-life relation t_1/2 = [A]0 / 2k instead of first-order", 0.88),
+                ("Confused natural logarithm ln with base-10 factor 2.303", 0.92),
+                ("Assumed rate doubles automatically when reactant doubles", 0.72),
+                ("Arbitrary random placeholder answer", 0.05),
+            ],
+            "Hard": [
+                ("Neglected Arrhenius exponential temperature dependence R = 8.314 J/mol/K", 0.94),
+                ("Reversed sign of activation energy barrier delta_H = Ea_f - Ea_r", 0.91),
+                ("Coupled forward/reverse rate constants without van 't Hoff exponent", 0.89),
+                ("Assumed catalyst alters equilibrium constant K_eq", 0.84),
+                ("Unrelated inorganic color answer", 0.02),
+            ],
+        },
+        "vsepr": {
+            "Moderate": [
+                ("Ignored lone-pair repulsion compression (LP-LP > LP-BP > BP-BP)", 0.91),
+                ("Confused steric number with coordination number only", 0.87),
+                ("Assumed sp3 hybridization instead of sp3d for 5 electron domains", 0.85),
+                ("Impossible negative lone pair count", 0.0),
+            ],
+        },
+    }
+
+    def __init__(self):
+        self.preference_pairs: List[Dict[str, Any]] = []
+
+    @staticmethod
+    def score_numerical_candidate(
+        candidate_val: float,
+        correct_val: float,
+        misconception_weight: float = 0.85,
+        positive_only: bool = True
+    ) -> Dict[str, Any]:
+        """
+        Scores a numerical candidate distractor using:
+          plausibility = concept_distance * (1 - trivial_flag)
+        """
+        if correct_val == 0:
+            rel_diff = abs(candidate_val)
+        else:
+            rel_diff = abs(candidate_val - correct_val) / abs(correct_val)
+
+        # Trivial flags: negative physical constants, exact duplicate, extreme outlier (>5x), or near-duplicate (<0.5%)
+        trivial_flag = 0.0
+        if positive_only and candidate_val <= 0:
+            trivial_flag = 1.0
+        elif rel_diff < 0.005:
+            trivial_flag = 1.0
+        elif rel_diff > 4.0:
+            trivial_flag = 1.0
+
+        # Concept distance peaks in realistic misconception band [0.15, 1.50]
+        if rel_diff <= 0.0:
+            concept_distance = 0.0
+        else:
+            concept_distance = math.exp(-((rel_diff - 0.55) ** 2) / 0.75) * misconception_weight
+
+        plausibility = round(float(concept_distance * (1.0 - trivial_flag)), 4)
+        return {
+            "value": candidate_val,
+            "rel_diff": round(rel_diff, 4),
+            "trivial_flag": trivial_flag,
+            "concept_distance": round(concept_distance, 4),
+            "plausibility_score": plausibility,
+        }
+
+    def rank_numerical(
+        self,
+        correct_val: float,
+        candidates: List[Tuple[str, float, str, float]],
+        prompt_context: str = "",
+        topic: str = "Chemistry",
+        difficulty: str = "Moderate",
+        positive_only: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Ranks >= 6 numerical candidates `(formatted_str, float_val, diagnostic_msg, misconception_weight)`.
+        Returns top-3 chosen distractors, diagnostics map, and DPO preference pairs (chosen vs rejected).
+        """
+        scored = []
+        seen = set()
+        for label, fval, diag, weight in candidates:
+            if label in seen:
+                continue
+            seen.add(label)
+            metrics = self.score_numerical_candidate(fval, correct_val, misconception_weight=weight, positive_only=positive_only)
+            scored.append({
+                "label": label,
+                "float_val": fval,
+                "diagnostic": diag,
+                **metrics,
+            })
+
+        scored.sort(key=lambda x: x["plausibility_score"], reverse=True)
+        chosen = scored[:3]
+        rejected = scored[3:] if len(scored) > 3 else []
+
+        # Emit DPO preference pairs (chosen best distractor vs lowest-scoring obvious/trivial distractor)
+        pairs_created = []
+        if chosen and rejected:
+            for ch in chosen:
+                rej = rejected[-1]
+                pair = {
+                    "prompt": prompt_context or f"Select plausible JEE Chemistry distractor for {topic} ({difficulty})",
+                    "chosen": ch["label"],
+                    "rejected": rej["label"],
+                    "metadata": {
+                        "topic": topic,
+                        "difficulty": difficulty,
+                        "chosen_score": ch["plausibility_score"],
+                        "rejected_score": rej["plausibility_score"],
+                        "chosen_diagnostic": ch["diagnostic"],
+                        "rejected_diagnostic": rej["diagnostic"],
+                    },
+                }
+                pairs_created.append(pair)
+                self.preference_pairs.append(pair)
+
+        return {
+            "chosen": [c["label"] for c in chosen],
+            "rejected": [r["label"] for r in rejected],
+            "diagnostics": {c["label"]: c["diagnostic"] for c in chosen},
+            "scores": {s["label"]: s["plausibility_score"] for s in scored},
+            "preference_pairs": pairs_created,
+        }
+
+    def export_dpo_pairs(self, output_path: str) -> int:
+        """Writes accumulated DPO (chosen, rejected) distractor preference pairs to JSONL."""
+        import os, json
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            for p in self.preference_pairs:
+                f.write(json.dumps(p, ensure_ascii=False) + "\n")
+        return len(self.preference_pairs)
+
+
+# ==============================================================================
 # 2. DISTRACTOR AGENT
 # ==============================================================================
 class DistractorAgent:
-    """Generates 1 correct + 3 misconception-driven distractors per family with diagnostics."""
+    """Generates 1 correct + 3 misconception-driven distractors per family with DPO ranking diagnostics."""
+
+    def __init__(self):
+        self.ranker = DistractorRanker()
 
     def generate(self, family: str, correct_value: Any, context: Dict[str, Any] = None) -> Dict[str, Any]:
-        """Synthesizes misconception-grounded distractor choices."""
+        """Synthesizes 6+ candidates and selects top-3 misconception-grounded distractors via DistractorRanker."""
         context = context or {}
+        difficulty = str(context.get("difficulty", "Moderate"))
 
         if family == "g_first_order":
             k = float(context.get("rate_constant", 0.02))
             correct_str = f"{k:.4f} min⁻¹"
-            d1 = f"{k * 2:.4f} min⁻¹"
-            d2 = f"{k / 2:.4f} min⁻¹"
-            d3 = f"{k * 1.5:.4f} min⁻¹"
+            candidates = [
+                (f"{k * 2:.4f} min⁻¹", k * 2, "Misconception: Doubled slope assuming two-reactant stoichiometry.", 0.94),
+                (f"{k / 2:.4f} min⁻¹", k / 2, "Misconception: Inverted slope calculation delta_x / delta_y.", 0.92),
+                (f"{k * 2.303:.4f} min⁻¹", k * 2.303, "Misconception: Confused natural logarithm ln with base-10 factor 2.303.", 0.95),
+                (f"{k * 1.5:.4f} min⁻¹", k * 1.5, "Misconception: Applied erroneous fractional order factor 1.5.", 0.80),
+                (f"{k * 10:.4f} min⁻¹", k * 10, "Obvious decimal shift error (10x too high).", 0.35),
+                (f"{-k:.4f} min⁻¹", -k, "Trivial sign mistake (negative rate constant).", 0.20),
+            ]
+            ranked = self.ranker.rank_numerical(
+                k, candidates, prompt_context=f"First-order rate constant k={correct_str}",
+                topic="Chemical Kinetics", difficulty=difficulty, positive_only=True
+            )
             return {
                 "correct": correct_str,
-                "distractors": [d1, d2, d3],
-                "diagnostics": {
-                    d1: "Misconception: Doubled slope assuming two-reactant stoichiometry.",
-                    d2: "Misconception: Inverted slope calculation delta_x / delta_y.",
-                    d3: "Misconception: Confused natural logarithm ln with base-10 factor 2.303."
-                }
+                "distractors": ranked["chosen"],
+                "diagnostics": ranked["diagnostics"],
+                "dpo_scores": ranked["scores"],
+                "dpo_pairs": ranked["preference_pairs"],
             }
 
         elif family == "g_arrhenius":
             Ea = int(context.get("Ea_kJ", 75))
             correct_str = f"{Ea} kJ mol⁻¹"
-            d1 = f"{Ea + 20} kJ mol⁻¹"
-            d2 = f"{max(10, Ea - 20)} kJ mol⁻¹"
-            d3 = f"{Ea * 2} kJ mol⁻¹"
+            candidates = [
+                (f"{Ea + 20} kJ mol⁻¹", float(Ea + 20), "Misconception: Inverted coordinate interval in 1/T axis calculation.", 0.93),
+                (f"{max(10, Ea - 20)} kJ mol⁻¹", float(max(10, Ea - 20)), "Misconception: Omitted conversion factor for Joules to kiloJoules (R = 8.314).", 0.91),
+                (f"{Ea * 2} kJ mol⁻¹", float(Ea * 2), "Misconception: Multiplied by stoichiometric factor of 2 erroneously.", 0.87),
+                (f"{int(round(Ea / 2.303))} kJ mol⁻¹", float(round(Ea / 2.303)), "Misconception: Divided by 2.303 confusing ln k with log10 k.", 0.90),
+                (f"{Ea * 8} kJ mol⁻¹", float(Ea * 8), "Obvious unit mismatch (8x scaling outlier).", 0.30),
+                (f"-{Ea} kJ mol⁻¹", float(-Ea), "Trivial sign mistake (negative activation energy).", 0.15),
+            ]
+            ranked = self.ranker.rank_numerical(
+                float(Ea), candidates, prompt_context=f"Arrhenius activation energy Ea={correct_str}",
+                topic="Chemical Kinetics", difficulty=difficulty, positive_only=True
+            )
             return {
                 "correct": correct_str,
-                "distractors": [d1, d2, d3],
-                "diagnostics": {
-                    d1: "Misconception: Inverted coordinate interval in 1/T axis calculation.",
-                    d2: "Misconception: Omitted conversion factor for Joules to kiloJoules (R = 8.314).",
-                    d3: "Misconception: Multiplied by stoichiometric factor of 2 erroneously."
-                }
+                "distractors": ranked["chosen"],
+                "diagnostics": ranked["diagnostics"],
+                "dpo_scores": ranked["scores"],
+                "dpo_pairs": ranked["preference_pairs"],
             }
 
         elif family == "g_zero_order":
             k = float(context.get("rate_constant", 0.02))
             correct_str = f"{k:.3f} mol L⁻¹ min⁻¹"
-            d1 = f"{k * 2:.3f} mol L⁻¹ min⁻¹"
-            d2 = f"{k / 2:.3f} mol L⁻¹ min⁻¹"
-            d3 = f"{k * 1.5:.3f} mol L⁻¹ min⁻¹"
+            candidates = [
+                (f"{k * 2:.3f} mol L⁻¹ min⁻¹", k * 2, "Misconception: Erroneously assumed first-order concentration doubling.", 0.93),
+                (f"{k / 2:.3f} mol L⁻¹ min⁻¹", k / 2, "Misconception: Used half-life formula t_1/2 = A0/2k instead of initial rate.", 0.94),
+                (f"{k * 1.5:.3f} mol L⁻¹ min⁻¹", k * 1.5, "Misconception: Inverted slope delta_y/delta_x ratio.", 0.85),
+                (f"{k * 0.693:.3f} mol L⁻¹ min⁻¹", k * 0.693, "Misconception: Multiplied by ln(2) assuming first-order half-life.", 0.88),
+                (f"{k * 12:.3f} mol L⁻¹ min⁻¹", k * 12, "Obvious scale outlier (12x).", 0.25),
+                (f"{-k:.3f} mol L⁻¹ min⁻¹", -k, "Trivial negative zero-order rate.", 0.10),
+            ]
+            ranked = self.ranker.rank_numerical(
+                k, candidates, prompt_context=f"Zero-order initial rate k={correct_str}",
+                topic="Chemical Kinetics", difficulty=difficulty, positive_only=True
+            )
             return {
                 "correct": correct_str,
-                "distractors": [d1, d2, d3],
-                "diagnostics": {
-                    d1: "Misconception: Erroneously assumed first-order concentration doubling.",
-                    d2: "Misconception: Used half-life formula t_1/2 = A0/2k instead of initial rate.",
-                    d3: "Misconception: Inverted slope delta_y/delta_x ratio."
-                }
+                "distractors": ranked["chosen"],
+                "diagnostics": ranked["diagnostics"],
+                "dpo_scores": ranked["scores"],
+                "dpo_pairs": ranked["preference_pairs"],
             }
 
         # Integer count distractors (e.g. bonds, rings, chiral centers)

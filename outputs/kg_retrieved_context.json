@@ -6,6 +6,7 @@
     },
     "retrieved_count": 2,
     "retrieval_method": "Hybrid GraphRAG (Qdrant + FastEmbed + RRF)",
+    "ncert_retrieval_method": "ChromaDB + FastEmbed (BAAI/bge-small-en-v1.5)",
     "fallback_used": false,
     "questions": [
         {
@@ -40,8 +41,8 @@
             ],
             "explanation": "",
             "correct_option": "B",
-            "similarity_score": 0.6905557745073718,
-            "score": 0.6905557745073718,
+            "similarity_score": -0.032354955649480384,
+            "score": -0.032354955649480384,
             "rrf_score": 0.06402049075403121
         },
         {
@@ -55,9 +56,110 @@
             "options": [],
             "explanation": "",
             "correct_option": "",
-            "similarity_score": 0.6797409107658396,
-            "score": 0.6797409107658396,
+            "similarity_score": -0.08960035632326477,
+            "score": -0.08960035632326477,
             "rrf_score": 0.06402049075403121
+        }
+    ],
+    "textbook_passages": [
+        {
+            "id": "NCERT_CH_009_Some_Basic_Concepts_of_Chemistry",
+            "text": "One mole contains 6.022 * 10²³ entities (Avogadro constant). Molar mass in grams equals atomic or molecular mass in unified mass (u). Stoichiometric calculations balance mass and mole ratios: mass = moles * molar mass. Limiting reagent is consumed first, completely determining the theoretical yield.",
+            "chapter": "Some Basic Concepts of Chemistry",
+            "section": "Mole Concept and Stoichiometry",
+            "metadata": {
+                "section": "Mole Concept and Stoichiometry",
+                "chapter": "Some Basic Concepts of Chemistry",
+                "class": "11",
+                "source": "NCERT Chemistry Textbook Core Syllabus"
+            },
+            "score": 0.4021
+        },
+        {
+            "id": "NCERT_CH_006_Chemical_Equilibrium",
+            "text": "For a reversible reaction aA + bB <=> cC + dD, the equilibrium constant is Kc = [C]^c [D]^d / ([A]^a [B]^b). In gaseous systems, Kp = Kc * (R*T)^(Δn_g). Le Chatelier's principle states that if a system at equilibrium is subjected to a change of concentration, temperature, or pressure, the equilibrium shifts in the direction that tends to undo the effect of the change. Catalysts do not alter Kc or Kp.",
+            "chapter": "Chemical Equilibrium",
+            "section": "Law of Chemical Equilibrium and Le Chatelier's Principle",
+            "metadata": {
+                "class": "11",
+                "chapter": "Chemical Equilibrium",
+                "source": "NCERT Chemistry Textbook Core Syllabus",
+                "section": "Law of Chemical Equilibrium and Le Chatelier's Principle"
+            },
+            "score": 0.3972
+        },
+        {
+            "id": "NCERT_CH_008_Structure_of_Atom",
+            "text": "de Broglie proposed matter wave duality: λ = h / (m*v). Heisenberg's uncertainty principle states Δx * Δp >= h / (4*π). Quantum numbers: Principal (n), Azimuthal (l = 0 to n-1), Magnetic (ml = -l to +l), and Spin (ms = ±1/2) define electronic state and orbital geometries (s is spherical, p is dumbbell, d is cloverleaf).",
+            "chapter": "Structure of Atom",
+            "section": "Bohr Model, de Broglie, and Quantum Mechanics",
+            "metadata": {
+                "chapter": "Structure of Atom",
+                "section": "Bohr Model, de Broglie, and Quantum Mechanics",
+                "class": "11",
+                "source": "NCERT Chemistry Textbook Core Syllabus"
+            },
+            "score": 0.3865
+        }
+    ],
+    "ncert_count": 3,
+    "global_communities": [
+        {
+            "community_id": "COMM_02",
+            "title": "Chemical Kinetics & Equilibrium Cluster",
+            "algorithm": "louvain",
+            "size": 5,
+            "chapters": [
+                "Chemical Kinetics",
+                "Equilibrium"
+            ],
+            "concepts": [
+                "Arrhenius Activation Energy",
+                "Chemical Kinetics",
+                "Equilibrium",
+                "Equilibrium Constant",
+                "Equilibrium Constant (Kc/Kp) & van 't Hoff shift"
+            ],
+            "governing_formulas": [
+                "K_eq = k_forward / k_backward; d(ln K)/dT = Delta H / (R * T^2)",
+                "d(ln K)/dT = ΔH°/RT²; k = Ae^(-Ea/RT)"
+            ],
+            "summary": "Global community linking 5 chemistry entities across Chemical Kinetics, Equilibrium. Key governing relations: K_eq = k_forward / k_backward; d(ln K)/dT = Delta H / (R * T^2); d(ln K)/dT = ΔH°/RT²; k = Ae^(-Ea/RT)."
+        },
+        {
+            "community_id": "COMM_04",
+            "title": "Chemical Bonding and Molecular Structure & Coordination Compounds Cluster",
+            "algorithm": "louvain",
+            "size": 4,
+            "chapters": [
+                "Chemical Bonding and Molecular Structure",
+                "Coordination Compounds"
+            ],
+            "concepts": [
+                "Chemical Bonding and Molecular Structure",
+                "Coordination Compounds",
+                "Crystal Field Splitting (Delta_o / Delta_t) & Spin State",
+                "VSEPR & Molecular Orbital Theory (MOT)"
+            ],
+            "governing_formulas": [
+                "mu_spin_only = sqrt(n(n+2)) BM"
+            ],
+            "summary": "Global community linking 4 chemistry entities across Chemical Bonding and Molecular Structure, Coordination Compounds. Key governing relations: mu_spin_only = sqrt(n(n+2)) BM."
+        },
+        {
+            "community_id": "COMM_06",
+            "title": "Carbocation Stability & Sn1/Sn2 Kinetics Cluster",
+            "algorithm": "louvain",
+            "size": 2,
+            "chapters": [],
+            "concepts": [
+                "Carbocation Stability",
+                "Sn1/Sn2 Kinetics"
+            ],
+            "governing_formulas": [
+                "Rate = k[R-X] (SN1) vs Rate = k[R-X][Nu⁻] (SN2)"
+            ],
+            "summary": "Global community linking 2 chemistry entities across core concepts. Key governing relations: Rate = k[R-X] (SN1) vs Rate = k[R-X][Nu⁻] (SN2)."
         }
     ],
     "topic": "Chemical Kinetics",

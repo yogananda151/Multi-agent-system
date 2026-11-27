@@ -1,0 +1,13 @@
+{
+    "total_candidates": 3,
+    "passed": 3,
+    "failed": 0,
+    "retried": 0,
+    "self_critic_passed": 3,
+    "pass_rate": 100.0,
+    "topic": "Chemical Kinetics",
+    "difficulty": "Moderate",
+    "question_format": "MCQ",
+    "failures": [],
+    "timestamp": "2026-11-27T11:29:14"
+}

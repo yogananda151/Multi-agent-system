@@ -65,9 +65,16 @@ AGENT4_OUTPUT_PKL = os.path.join(OUTPUT_DIR, "generated_chemistry_questions.pkl"
 AGENT4_OUTPUT_HTML = os.path.join(OUTPUT_DIR, "generated_chemistry_questions.html")
 AGENT4_OUTPUT_DOCX = os.path.join(OUTPUT_DIR, "generated_chemistry_questions.docx")
 
-# Synthetic SFT Fine-Tuning outputs (CD-NS-KG-MAS)
+# Synthetic SFT Fine-Tuning & Evaluation outputs (CD-NS-KG-MAS)
 SFT_OUTPUT_JSONL = os.path.join(OUTPUT_DIR, "sft_synthetic.jsonl")
 SFT_AUGMENTED_TRAIN_JSONL = os.path.join(OUTPUT_DIR, "sft_augmented_train.jsonl")
+SFT_AUGMENTED_VAL_JSONL = os.path.join(OUTPUT_DIR, "sft_augmented_val.jsonl")
+SFT_AUGMENTED_TEST_JSONL = os.path.join(OUTPUT_DIR, "sft_augmented_test.jsonl")
+SFT_DATASET_MANIFEST_JSON = os.path.join(OUTPUT_DIR, "sft_dataset_manifest.json")
+VERIFICATION_LOG_PATH = os.path.join(OUTPUT_DIR, "verification_log.json")
+EVALUATION_REPORT_PATH = os.path.join(OUTPUT_DIR, "evaluation_report.json")
+DPO_PAIRS_JSONL = os.path.join(OUTPUT_DIR, "dpo_distractor_pairs.jsonl")
+LORA_ADAPTER_DIR = os.path.join(OUTPUT_DIR, "chemistry_lora_adapter")
 
 # Zipped archive output
 ZIP_OUTPUT_PATH = os.path.join(OUTPUT_DIR, "chemistry_outputs")

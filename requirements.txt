@@ -2,28 +2,36 @@
 datasets>=2.18.0
 pandas>=2.0.0
 numpy>=1.24.0
+scipy>=1.11.0
+scikit-learn>=1.5.0
 
 # Knowledge Graph & Fuzzy Retrieval
 networkx>=3.0
 pyvis>=0.3.2
 rapidfuzz>=3.0.0
 
-# Chemistry Domain & Multimodal Image Synthesis
+# Chemistry Domain, Stoichiometry & Multimodal Image Synthesis
 rdkit>=2023.9.5
+chempy>=0.10.0
 matplotlib>=3.7.0
 pillow>=9.5.0
 python-docx>=1.1.2
+pymupdf>=1.24.0
 
 # Vector Database & Dense GraphRAG Engine
 qdrant-client>=1.18.0
+chromadb>=1.5.0
 fastembed>=0.5.0
 onnxruntime>=1.18.0
 
 # Interactive Web Studio
 streamlit>=1.30.0
 
-# LLM Inference & Acceleration (GPU Recommended)
+# LLM Inference, Vision & QLoRA Fine-Tuning
 torch>=2.0.0
+timm>=1.0.0
 transformers>=4.51.0
 accelerate>=0.28.0
 bitsandbytes>=0.43.0
+peft>=0.14.0
+trl>=0.15.0

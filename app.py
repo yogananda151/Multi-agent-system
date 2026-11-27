@@ -34,8 +34,14 @@ from config import (
     AGENT4_OUTPUT_HTML,
     AGENT4_OUTPUT_DOCX,
     SFT_OUTPUT_JSONL,
+    SFT_DATASET_MANIFEST_JSON,
+    VERIFICATION_LOG_PATH,
+    EVALUATION_REPORT_PATH,
+    DPO_PAIRS_JSONL,
 )
 from agent_1_requirement_analysis import DEFAULT_TOPICS
+from evaluate_quality import evaluate_questions
+from build_sft_dataset import build_sft_splits
 
 DIFFICULTIES = ["Easy", "Moderate", "Hard"]
 from pipeline import ChemistryMultiAgentPipeline
@@ -180,13 +186,21 @@ if app_mode == "🚀 Multimodal Question Generator":
         else:
             sel_topic = st.selectbox("Chemistry Topic:", DEFAULT_TOPICS, index=3) # Chemical Kinetics
             sel_diff = st.select_slider("Target Difficulty:", options=DIFFICULTIES, value="Moderate")
-            sel_format = st.selectbox("Question Pattern (CD-NS-KG-MAS):", ["MCQ (Single Choice)", "Assertion-Reason", "Numerical Integer (Section B)"], index=0)
+            sel_format = st.selectbox(
+                "Question Pattern (CD-NS-KG-MAS):",
+                ["MCQ (Single Choice)", "Assertion-Reason", "Numerical Integer (Section B)", "Matrix-Match"],
+                index=0,
+            )
             sel_count = st.slider("Question Count:", min_value=1, max_value=15, value=3)
             mode_choice = st.selectbox("Modality:", ["image", "mixed", "text"], index=0)
 
             fmt_code = "MCQ"
-            if "Assertion" in sel_format: fmt_code = "Assertion-Reason"
-            elif "Numerical" in sel_format: fmt_code = "Numerical"
+            if "Assertion" in sel_format:
+                fmt_code = "Assertion-Reason"
+            elif "Numerical" in sel_format:
+                fmt_code = "Numerical"
+            elif "Matrix" in sel_format:
+                fmt_code = "Matrix-Match"
 
             if sel_diff == "Hard":
                 st.info("🔗 **Cross-Chapter Coupling Active**: Multi-concept pairing across chapters (e.g., Kinetics + Equilibrium or Thermo + Electro) enabled for Hard questions.")
@@ -296,6 +310,18 @@ if app_mode == "🚀 Multimodal Question Generator":
                     img_path = q.get("image_path") or q.get("generated_image")
                     if img_path and os.path.exists(img_path):
                         st.image(img_path, caption=f"Visual: {os.path.basename(img_path)}", use_container_width=True)
+                    elif isinstance(q.get("column_1"), dict) and isinstance(q.get("column_2"), dict):
+                        c1 = q["column_1"]
+                        c2 = q["column_2"]
+                        c1_items = sorted(c1.items())
+                        c2_items = sorted(c2.items())
+                        rows = []
+                        for r_i in range(max(len(c1_items), len(c2_items))):
+                            rows.append({
+                                "Column I": f"({c1_items[r_i][0]}) {c1_items[r_i][1]}" if r_i < len(c1_items) else "",
+                                "Column II": f"({c2_items[r_i][0]}) {c2_items[r_i][1]}" if r_i < len(c2_items) else "",
+                            })
+                        st.table(rows)
                     else:
                         st.info("ℹ️ Text-only question (no visual diagram required).")
 
@@ -678,14 +704,29 @@ elif app_mode == "🧠 Hybrid GraphRAG Inspector":
             </div>
             """, unsafe_allow_html=True)
 
-        st.markdown("#### 2. Retrieved Concepts & Knowledge Entities:")
-        concepts = context.get("concepts", [])
-        if concepts:
-            st.write(", ".join([f"`{c}`" for c in concepts[:20]]))
+        st.markdown("#### 2. NCERT Textbook Grounding Passages (ChromaDB):")
+        passages = context.get("textbook_passages", [])
+        if passages:
+            for p in passages:
+                st.markdown(f"""
+                <div class="question-card" style="border-left:4px solid #00897B;">
+                    <b>{p.get('chapter', 'Chemistry')} — {p.get('section', '')}</b>
+                    <span class="badge-rag" style="margin-left:8px;">Score: {p.get('score', 0):.4f}</span>
+                    <p style="margin-top:6px;">{p.get('text', '')}</p>
+                </div>
+                """, unsafe_allow_html=True)
         else:
-            st.write("Retrieved directly from ontology.")
+            st.write("No textbook passages retrieved.")
 
-        st.markdown("#### 3. Agent 3 Prompt Preview:")
+        st.markdown("#### 3. GraphRAG Global Concept Communities (Louvain / Leiden):")
+        communities = context.get("global_communities", [])
+        if communities:
+            for comm in communities:
+                st.markdown(f"- **{comm.get('title')}** (`{comm.get('algorithm')}`, {comm.get('size')} nodes): {comm.get('summary')}")
+        else:
+            st.write("Retrieved directly from local ontology.")
+
+        st.markdown("#### 4. Agent 3 Prompt Preview:")
         if os.path.exists(AGENT3_OUTPUT_TXT):
             with open(AGENT3_OUTPUT_TXT, "r", encoding="utf-8") as f:
                 st.code(f.read()[:1500] + "\n\n... [TRUNCATED FOR PREVIEW] ...", language="markdown")
@@ -720,14 +761,52 @@ elif app_mode == "📊 System Architecture & Metrics":
     st.markdown("""
     | Innovation Component | Technology | Role & Function |
     | :--- | :--- | :--- |
-    | **Agentic Core** | Python Multi-Agent Architecture | 4 Specialized autonomous agents for NLP, RAG, Prompting, and Question Generation |
-    | **Vector Database** | **Qdrant (Local Embedded)** | High-performance vector engine indexing 794 chemistry questions, 2,005 diagram features, and molecular fingerprints |
-    | **Dense Embeddings** | **FastEmbed (BAAI/bge-small-en-v1.5)** | Fast 384-dimensional ONNX-accelerated dense semantic representations |
-    | **Hybrid GraphRAG** | **Reciprocal Rank Fusion (RRF)** | Merges dense cosine similarity rankings with symbolic knowledge graph topology ($k=60$) |
-    | **Vision Models** | **Swin Transformer + U-Net + Sinkhorn** | Deep learning visual features and optimal transport mapping for chemical diagrams |
-    | **Dual Visual Synthesis** | **Matplotlib + RDKit** | Precise chemical reaction kinetics curves and IUPAC molecular structural drawings |
-    | **Export Ecosystem** | **DOCX, HTML, JSON, ZIP** | Print-ready examination documents and interactive styled web pages |
+    | **Agentic Core** | Python Multi-Agent + Specialized Roles | Agents 1–4 plus Constraint, Formulation, DPO DistractorRanker, and Verification agents |
+    | **Vector Databases** | **Qdrant (3 Collections) + ChromaDB** | Tri-modal Qdrant (`chemistry_questions`, 128-D `diagram_embeddings`, 1024-D `molecular_structures`) + Chroma NCERT RAG |
+    | **Dense Embeddings** | **FastEmbed (`BAAI/bge-small-en-v1.5`)** | 384-dimensional ONNX-accelerated semantic vectors with deterministic CPU fallbacks |
+    | **Hybrid GraphRAG** | **RRF ($k=60$) + Louvain Communities** | Merges dense search, lexical matching, KG cross-chapter coupling, and global concept clusters |
+    | **Symbolic Verification** | **DeterministicValidator + ChemPy + Self-Critic** | Programmatic RDKit/Matplotlib/ChemPy answer recomputation and ambiguity check |
+    | **Vision Models** | **Swin Transformer + U-Net + Sinkhorn** | Diagram denoising, 128-D feature extraction, Reverse CBIR, and OT deduplication |
+    | **SFT & QLoRA** | **`build_sft_dataset.py` + `qlora_finetune.py`** | Stratified 80/10/10 SFT splits, DPO distractor preference pairs, and 4-bit PEFT/TRL QLoRA |
     """)
+
+    st.markdown("### ✅ Verification Telemetry & 4-Metric Quality Benchmark")
+    if os.path.exists(VERIFICATION_LOG_PATH):
+        try:
+            with open(VERIFICATION_LOG_PATH, "r", encoding="utf-8") as vf:
+                v_log = json.load(vf)
+            vc1, vc2, vc3, vc4 = st.columns(4)
+            vc1.metric("Candidates Checked", v_log.get("total_candidates", 0))
+            vc2.metric("Passed Verifier", v_log.get("passed", 0))
+            vc3.metric("Retries Triggered", v_log.get("retried", 0))
+            vc4.metric("Pass Rate", f"{v_log.get('pass_rate', 0.0):.1f}%")
+        except Exception:
+            pass
+    else:
+        st.info("Run Question Generator to populate `outputs/verification_log.json`.")
+
+    if st.button("📊 Run 4-Metric Quality Benchmark & SFT Split Check", use_container_width=True):
+        if os.path.exists(AGENT4_OUTPUT_JSON):
+            with open(AGENT4_OUTPUT_JSON, "r", encoding="utf-8") as qf:
+                q_data = json.load(qf)
+            q_list = q_data.get("questions", []) if isinstance(q_data, dict) else q_data
+            evaluate_questions(q_list, verification_log_path=VERIFICATION_LOG_PATH, output_path=EVALUATION_REPORT_PATH)
+            st.success("Evaluation benchmark updated in outputs/evaluation_report.json!")
+        else:
+            st.warning("Generate questions first before running quality evaluation.")
+
+    if os.path.exists(EVALUATION_REPORT_PATH):
+        try:
+            with open(EVALUATION_REPORT_PATH, "r", encoding="utf-8") as ef:
+                e_rep = json.load(ef)
+            ec1, ec2, ec3, ec4, ec5 = st.columns(5)
+            ec1.metric("Format Compliance", f"{e_rep.get('format_compliance_score', 0):.1f}%")
+            ec2.metric("Syllabus Compliance", f"{e_rep.get('syllabus_compliance_score', 0):.1f}%")
+            ec3.metric("Verification Rate", f"{e_rep.get('verification_pass_rate', 0):.1f}%")
+            ec4.metric("Difficulty Calibration", f"{e_rep.get('difficulty_calibration_score', 0):.1f}%")
+            ec5.metric("Overall Quality", f"{e_rep.get('overall_quality_score', 0):.1f}%")
+        except Exception:
+            pass
 
     st.markdown("### 📁 Project Artifact Status")
     files_to_check = [
@@ -737,6 +816,10 @@ elif app_mode == "📊 System Architecture & Metrics":
         ("Agent 4 Generated Questions JSON", AGENT4_OUTPUT_JSON),
         ("Agent 4 Interactive HTML Output", AGENT4_OUTPUT_HTML),
         ("Agent 4 Word DOCX Output", AGENT4_OUTPUT_DOCX),
+        ("Session Verification Log", VERIFICATION_LOG_PATH),
+        ("4-Metric Evaluation Report", EVALUATION_REPORT_PATH),
+        ("DPO Distractor Preference Pairs", DPO_PAIRS_JSONL),
+        ("SFT Augmented Split Manifest", SFT_DATASET_MANIFEST_JSON),
         ("Master Project ZIP Archive", f"{ZIP_OUTPUT_PATH}.zip"),
     ]
 
