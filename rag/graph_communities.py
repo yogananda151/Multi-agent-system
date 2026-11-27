@@ -12,7 +12,7 @@ from typing import List, Dict, Any, Optional
 import networkx as nx
 
 from config import KG_PICKLE_PATH, CROSS_CHAPTER_PAIRS, DELETED_SYLLABUS_TOPICS
-from cross_chapter_pairer import CrossChapterPairer
+from rag.cross_chapter_pairer import CrossChapterPairer
 
 
 class GraphCommunityDetector:

@@ -43,14 +43,14 @@ from config import (
 from verification.deterministic_validator import DeterministicValidator
 from verification.chempy_validator import ChempyValidator
 from verification.self_critic import SelfCriticEvaluator
-from specialized_agents import (
+from agents.specialized_agents import (
     ConstraintAgent,
     FormulationAgent,
     DistractorAgent,
     DistractorRanker,
     VerificationAgent,
 )
-from cross_chapter_pairer import CrossChapterPairer
+from rag.cross_chapter_pairer import CrossChapterPairer
 
 # ==============================================================================
 # 1. MOLECULE BANKS (Vetted structures for programmatic question synthesis)

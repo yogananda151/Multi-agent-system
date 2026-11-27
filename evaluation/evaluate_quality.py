@@ -9,6 +9,9 @@ Computes and exports outputs/evaluation_report.json:
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import json
 import argparse
 from datetime import datetime
@@ -21,7 +24,14 @@ from config import (
     EVALUATION_REPORT_PATH,
 )
 from verification.deterministic_validator import DeterministicValidator
-from difficulty_estimator import DifficultyEstimator
+from evaluation.difficulty_estimator import DifficultyEstimator
+
+
+class QualityEvaluator:
+    """Formal 4-metric quality evaluator for generated chemistry questions."""
+    @staticmethod
+    def evaluate(questions: List[Dict[str, Any]], output_path: Optional[str] = None) -> Dict[str, Any]:
+        return evaluate_questions(questions, output_path=output_path)
 
 
 def check_format_compliance(q: Dict[str, Any]) -> Dict[str, Any]:

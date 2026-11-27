@@ -16,8 +16,8 @@ from config import (
     AGENT2_OUTPUT_JSON,
     AGENT2_OUTPUT_PKL,
 )
-from knowledge_graph import ChemistryKnowledgeGraph
-from hybrid_graph_rag import HybridGraphRAGEngine
+from rag.knowledge_graph import ChemistryKnowledgeGraph
+from rag.hybrid_graph_rag import HybridGraphRAGEngine
 
 
 
@@ -388,7 +388,7 @@ class KnowledgeGraphRetrievalAgent:
         # Retrieve NCERT textbook grounding passages alongside KG fallback
         textbook_passages = []
         try:
-            from textbook_retrieval import NCERTTextbookRetriever
+            from rag.textbook_retrieval import NCERTTextbookRetriever
             ncert_retriever = NCERTTextbookRetriever()
             ncert_query = " ".join(p for p in [str(topic or ""), str(concept or "")] if p and p.upper() != "ALL").strip()
             textbook_passages = ncert_retriever.retrieve(ncert_query or "Chemistry", top_k=3)

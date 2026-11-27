@@ -6,8 +6,12 @@ Populates the Qdrant Tri-Modal Vector Database with:
   3. Chemical structures (1024-bit RDKit Morgan fingerprints)
 """
 
-from vector_store import ChemistryVectorStore
-from agent_4_question_generation import ORGANIC_BANK, INORGANIC_BANK
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rag.vector_store import ChemistryVectorStore
+from agents.agent_4_question_generation import ORGANIC_BANK, INORGANIC_BANK
 
 
 def main():
@@ -62,6 +66,8 @@ def main():
     print("TRI-MODAL VECTOR STORE POPULATION & VERIFICATION COMPLETE!")
     print("=" * 70)
 
+
+populate_database = main
 
 if __name__ == "__main__":
     main()

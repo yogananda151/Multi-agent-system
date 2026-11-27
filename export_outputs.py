@@ -8,7 +8,7 @@ import os
 import shutil
 import argparse
 from config import OUTPUT_DIR, ZIP_OUTPUT_PATH
-from build_sft_dataset import build_sft_splits
+from training import build_sft_splits
 
 
 def package_outputs(output_dir=OUTPUT_DIR, zip_base_name=ZIP_OUTPUT_PATH):

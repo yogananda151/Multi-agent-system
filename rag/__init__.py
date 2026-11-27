@@ -7,26 +7,26 @@ Hybrid Graph-RAG retrieval components combining:
 - Cross-chapter concept pairing
 """
 
-try:
-    from hybrid_graph_rag import HybridGraphRAG
-    from knowledge_graph import ChemistryKnowledgeGraph
-    from vector_store import ChemistryVectorStore
-    from textbook_retrieval import NCERTTextbookRetriever
-    from graph_communities import ChemistryCommunityGraph
-    from cross_chapter_pairer import CrossChapterPairer
-except ImportError:
-    from .hybrid_graph_rag import HybridGraphRAG
-    from .knowledge_graph import ChemistryKnowledgeGraph
-    from .vector_store import ChemistryVectorStore
-    from .textbook_retrieval import NCERTTextbookRetriever
-    from .graph_communities import ChemistryCommunityGraph
-    from .cross_chapter_pairer import CrossChapterPairer
+from .hybrid_graph_rag import HybridGraphRAGEngine
+from .knowledge_graph import ChemistryKnowledgeGraph, propagate_correct_options
+from .vector_store import ChemistryVectorStore, LightweightEmbedder
+from .textbook_retrieval import NCERTTextbookRetriever
+from .graph_communities import GraphCommunityDetector
+from .cross_chapter_pairer import CrossChapterPairer
+
+# Friendly aliases
+HybridGraphRAG = HybridGraphRAGEngine
+ChemistryCommunityGraph = GraphCommunityDetector
 
 __all__ = [
+    "HybridGraphRAGEngine",
     "HybridGraphRAG",
     "ChemistryKnowledgeGraph",
+    "propagate_correct_options",
     "ChemistryVectorStore",
+    "LightweightEmbedder",
     "NCERTTextbookRetriever",
+    "GraphCommunityDetector",
     "ChemistryCommunityGraph",
     "CrossChapterPairer",
 ]

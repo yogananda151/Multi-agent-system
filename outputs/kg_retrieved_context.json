@@ -1,8 +1,9 @@
 {
     "requirements": {
         "Topic": "Chemical Kinetics",
-        "Difficulty": "Hard",
-        "Number": 2
+        "Question Type": "MCQ",
+        "Number": 2,
+        "Difficulty": "Moderate"
     },
     "retrieved_count": 2,
     "retrieval_method": "Hybrid GraphRAG (Qdrant + FastEmbed + RRF)",
@@ -10,96 +11,75 @@
     "fallback_used": false,
     "questions": [
         {
-            "question_id": "CH-15-Q10",
-            "question": "At 373 K, a gaseous reaction A→ 2B + C is found to be of first\norder. Starting with pure A, the total pressure at the end of 10 min was\n176 mm of Hg and after a long time when A was completely dissociated, it\nwas 270 mm of Hg. The pressure of A at the end of 10 minutes was",
+            "question_id": "Q_0",
+            "question": "An isothermal reaction A -> products follows first-order kinetics as shown in the linear plot of ln([A]/[A]₀) versus time t (min). From the labeled coordinates, the first-order rate constant k is",
             "topic": "Chemical Kinetics",
-            "subtopic": "Experimental Method to calculate order and rate law of",
+            "subtopic": "",
             "difficulty": "Moderate",
-            "question_type": "single_correct",
+            "question_type": "image",
             "correct_answer": "B",
-            "options": [
-                {
-                    "option": "A",
-                    "text": "94 mm of Hg",
-                    "is_correct": false
-                },
-                {
-                    "option": "B",
-                    "text": "47 mm of Hg",
-                    "is_correct": true
-                },
-                {
-                    "option": "C",
-                    "text": "43 mm of Hg",
-                    "is_correct": false
-                },
-                {
-                    "option": "D",
-                    "text": "90 mm of Hg",
-                    "is_correct": false
-                }
-            ],
-            "explanation": "",
             "correct_option": "B",
-            "similarity_score": -0.032354955649480384,
-            "score": -0.032354955649480384,
-            "rrf_score": 0.06402049075403121
+            "options": [],
+            "explanation": "For first-order, slope = -k. Here slope = -1.20/60 = -0.0200, so k = 0.0200 min⁻¹.",
+            "similarity_score": 0.23533936216582085,
+            "score": 0.23533936216582085,
+            "rrf_score": 0.03278688524590164
         },
         {
-            "question_id": "CH-15-Q8",
-            "question": "Graph between concentration of the product and time of the\nreaction A→B is of the\nHence graph between $- \\frac{d\\lbrack A\\rbrack}{dt}$ and time will be\nof the type",
+            "question_id": "Q_1",
+            "question": "In the first-order kinetic decay curve shown above, the half-life t½ can be read from the labeled coordinate. What percentage of the initial reactant A has reacted after 30 min at constant temperature?",
             "topic": "Chemical Kinetics",
-            "subtopic": "Integrated Rate law : Second Order & Pseudo first order",
+            "subtopic": "",
             "difficulty": "Moderate",
-            "question_type": "single_correct",
-            "correct_answer": "",
+            "question_type": "image",
+            "correct_answer": "A",
+            "correct_option": "A",
             "options": [],
-            "explanation": "",
-            "correct_option": "",
-            "similarity_score": -0.08960035632326477,
-            "score": -0.08960035632326477,
-            "rrf_score": 0.06402049075403121
+            "explanation": "t½ = 10 min. At t = 30 min (3 half-lives), fraction remaining = (1/2)³ = 1/8 = 12.5%, so reacted = 87.5%.",
+            "similarity_score": 0.22041550751119354,
+            "score": 0.22041550751119354,
+            "rrf_score": 0.03225806451612903
         }
     ],
     "textbook_passages": [
         {
-            "id": "NCERT_CH_009_Some_Basic_Concepts_of_Chemistry",
-            "text": "One mole contains 6.022 * 10²³ entities (Avogadro constant). Molar mass in grams equals atomic or molecular mass in unified mass (u). Stoichiometric calculations balance mass and mole ratios: mass = moles * molar mass. Limiting reagent is consumed first, completely determining the theoretical yield.",
-            "chapter": "Some Basic Concepts of Chemistry",
-            "section": "Mole Concept and Stoichiometry",
+            "id": "NCERT_CH_017_Haloalkanes_and_Haloarenes",
+            "text": "SN1 reaction proceeds in two steps via a carbocation intermediate with first-order kinetics (Rate = k[R-X]). It is favored by tertiary halides, polar protic solvents, and results in racemization with slight inversion. SN2 reaction proceeds in a single concerted step with second-order kinetics (Rate = k[R-X][Nu⁻]), favored by primary halides and polar aprotic solvents, resulting in complete Walden inversion of configuration.",
+            "chapter": "Haloalkanes and Haloarenes",
+            "section": "SN1 and SN2 Substitution Mechanisms",
             "metadata": {
-                "section": "Mole Concept and Stoichiometry",
-                "chapter": "Some Basic Concepts of Chemistry",
-                "class": "11",
-                "source": "NCERT Chemistry Textbook Core Syllabus"
-            },
-            "score": 0.4021
-        },
-        {
-            "id": "NCERT_CH_006_Chemical_Equilibrium",
-            "text": "For a reversible reaction aA + bB <=> cC + dD, the equilibrium constant is Kc = [C]^c [D]^d / ([A]^a [B]^b). In gaseous systems, Kp = Kc * (R*T)^(Δn_g). Le Chatelier's principle states that if a system at equilibrium is subjected to a change of concentration, temperature, or pressure, the equilibrium shifts in the direction that tends to undo the effect of the change. Catalysts do not alter Kc or Kp.",
-            "chapter": "Chemical Equilibrium",
-            "section": "Law of Chemical Equilibrium and Le Chatelier's Principle",
-            "metadata": {
-                "class": "11",
-                "chapter": "Chemical Equilibrium",
+                "chapter": "Haloalkanes and Haloarenes",
+                "class": "12",
                 "source": "NCERT Chemistry Textbook Core Syllabus",
-                "section": "Law of Chemical Equilibrium and Le Chatelier's Principle"
+                "section": "SN1 and SN2 Substitution Mechanisms"
             },
-            "score": 0.3972
+            "score": 0.4041
         },
         {
-            "id": "NCERT_CH_008_Structure_of_Atom",
-            "text": "de Broglie proposed matter wave duality: λ = h / (m*v). Heisenberg's uncertainty principle states Δx * Δp >= h / (4*π). Quantum numbers: Principal (n), Azimuthal (l = 0 to n-1), Magnetic (ml = -l to +l), and Spin (ms = ±1/2) define electronic state and orbital geometries (s is spherical, p is dumbbell, d is cloverleaf).",
-            "chapter": "Structure of Atom",
-            "section": "Bohr Model, de Broglie, and Quantum Mechanics",
+            "id": "NCERT_CH_011_Coordination_Compounds",
+            "text": "Crystal Field Theory (CFT) explains d-orbital splitting in octahedral (t2g lower, eg higher, Δo) and tetrahedral (e lower, t2 higher, Δt = 4/9 Δo) ligand environments. Strong-field ligands (e.g. CN⁻, CO) induce pairing with low spin, while weak-field ligands (e.g. F⁻, Cl⁻, H2O) give high spin. Spin-only magnetic moment μ = √(n(n+2)) Bohr Magnetons (BM), where n is the number of unpaired electrons.",
+            "chapter": "Coordination Compounds",
+            "section": "Crystal Field Theory and Magnetic Moment",
             "metadata": {
-                "chapter": "Structure of Atom",
-                "section": "Bohr Model, de Broglie, and Quantum Mechanics",
-                "class": "11",
-                "source": "NCERT Chemistry Textbook Core Syllabus"
+                "source": "NCERT Chemistry Textbook Core Syllabus",
+                "section": "Crystal Field Theory and Magnetic Moment",
+                "chapter": "Coordination Compounds",
+                "class": "12"
             },
-            "score": 0.3865
+            "score": 0.3933
+        },
+        {
+            "id": "NCERT_CH_016_Hydrocarbons",
+            "text": "Electrophilic addition of hydrogen halides to unsymmetrical alkenes follows Markovnikov's rule: the electrophile H⁺ adds to the carbon having more hydrogen atoms, yielding the more stable carbocation intermediate. In the presence of peroxides, HBr adds via free radical mechanism yielding anti-Markovnikov product (Kharasch effect).",
+            "chapter": "Hydrocarbons",
+            "section": "Electrophilic Addition and Markovnikov's Rule",
+            "metadata": {
+                "class": "11",
+                "chapter": "Hydrocarbons",
+                "source": "NCERT Chemistry Textbook Core Syllabus",
+                "section": "Electrophilic Addition and Markovnikov's Rule"
+            },
+            "score": 0.3757
         }
     ],
     "ncert_count": 3,
@@ -163,15 +143,7 @@
         }
     ],
     "topic": "Chemical Kinetics",
-    "difficulty": "Hard",
-    "cross_chapter_coupling": {
-        "pair_id": "X_KINETICS_EQUILIBRIUM",
-        "concept_A": "Arrhenius Activation Energy",
-        "concept_B": "Equilibrium Constant (Kc/Kp) & van 't Hoff shift",
-        "chapter_A": "Chemical Kinetics",
-        "chapter_B": "Equilibrium",
-        "coupling_formula": "d(ln K)/dT = ΔH°/RT²; k = Ae^(-Ea/RT)",
-        "description": "Temperature dependence of rates ↔ dynamic equilibrium shift"
-    },
+    "difficulty": "Moderate",
+    "cross_chapter_coupling": null,
     "syllabus_pruned_notice": null
 }

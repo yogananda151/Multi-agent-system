@@ -6,6 +6,9 @@ Syllabus-grounded textbook retrieval across Class 11 and Class 12 NCERT Chemistr
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import re
 import hashlib
 from typing import List, Dict, Any, Optional
@@ -288,7 +291,7 @@ class FastEmbedEmbedding(EmbeddingFunction):
                     pass
                 self.embedder = TextEmbedding(model_name=model_name)
         except Exception:
-            from vector_store import LightweightEmbedder
+            from rag.vector_store import LightweightEmbedder
             self.fallback = LightweightEmbedder(dim=384)
 
     @staticmethod

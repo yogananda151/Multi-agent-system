@@ -8,6 +8,9 @@ Combines:
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import json
 import difflib
 from typing import Dict, Any, List, Optional
@@ -17,7 +20,7 @@ from config import (
     DELETED_SYLLABUS_TOPICS,
     CROSS_CHAPTER_PAIRS,
 )
-from vector_store import ChemistryVectorStore
+from rag.vector_store import ChemistryVectorStore
 
 try:
     from rapidfuzz import fuzz
@@ -49,7 +52,7 @@ class HybridGraphRAGEngine:
         self.textbook_retriever = None
         if enable_ncert:
             try:
-                from textbook_retrieval import NCERTTextbookRetriever
+                from rag.textbook_retrieval import NCERTTextbookRetriever
                 self.textbook_retriever = NCERTTextbookRetriever()
             except Exception as e:
                 print(f"NCERT textbook retriever initialization note: {e}")
@@ -112,7 +115,7 @@ class HybridGraphRAGEngine:
         cross_chapter_info = None
         if difficulty.lower() == "hard":
             try:
-                from cross_chapter_pairer import CrossChapterPairer
+                from rag.cross_chapter_pairer import CrossChapterPairer
                 pairer = CrossChapterPairer()
                 pairs = pairer.find_pairs(topic, max_pairs=1)
                 if pairs:
@@ -229,7 +232,7 @@ class HybridGraphRAGEngine:
         # 6. Global Community Detection (GraphRAG global clusters)
         global_communities = []
         try:
-            from graph_communities import GraphCommunityDetector
+            from rag.graph_communities import GraphCommunityDetector
             detector = GraphCommunityDetector()
             global_communities = detector.query_communities(topic=topic, max_communities=3)
             print(f"Identified {len(global_communities)} GraphRAG global concept communities.")

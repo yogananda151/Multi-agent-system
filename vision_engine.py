@@ -18,7 +18,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from vector_store import ChemistryVectorStore
+from rag.vector_store import ChemistryVectorStore
 
 
 # ==============================================================================

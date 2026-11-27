@@ -14,11 +14,16 @@ env/
 
 # Database lock files and local cache databases
 *.lock
+*.sqlite
+*.pkl
 outputs/qdrant_db/
 outputs/chroma_ncert/
 
-# Large dataset image dumps & large local checkpoints
+# Large dataset image dumps & large local checkpoints & generated zip archives
 outputs/chemistry_images/
 outputs/chemistry_lora_adapter/
 outputs/staging_outputs/
+outputs/*.zip
+*.zip
+outputs/question_generation_prompt.txt
 

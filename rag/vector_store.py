@@ -7,6 +7,9 @@ Manages Qdrant collections for:
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import re
 import json
 import pickle
@@ -290,7 +293,7 @@ class ChemistryVectorStore:
 
         # Import propagation helper if available
         try:
-            from knowledge_graph import propagate_correct_options
+            from rag.knowledge_graph import propagate_correct_options
             graph = propagate_correct_options(graph)
         except Exception:
             pass

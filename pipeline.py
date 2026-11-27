@@ -13,10 +13,13 @@ from config import (
     AGENT4_OUTPUT_HTML,
     AGENT4_OUTPUT_DOCX,
 )
-from agent_1_requirement_analysis import RequirementAnalysisAgent, load_dataset_records
-from agent_2_kg_retrieval import KnowledgeGraphRetrievalAgent
-from agent_3_prompt_construction import PromptConstructionAgent
-from agent_4_question_generation import MultimodalChemistryAgent
+from agents import (
+    RequirementAnalysisAgent,
+    load_dataset_records,
+    KnowledgeGraphRetrievalAgent,
+    PromptConstructionAgent,
+    MultimodalChemistryAgent,
+)
 
 
 class ChemistryMultiAgentPipeline:

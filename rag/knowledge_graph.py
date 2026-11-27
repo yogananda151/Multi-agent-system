@@ -5,6 +5,9 @@ Questions, Options (with correct-option relations), Difficulties, and Images.
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import re
 import json
 import pickle
@@ -236,7 +239,7 @@ class ChemistryKnowledgeGraph:
                 print(f"Notice: HuggingFace dataset load fallback ({e}). Loading local NTA corpus...")
 
             if not loaded:
-                from data_preprocessing import load_full_nta_corpus
+                from data_pipeline.data_preprocessing import load_full_nta_corpus
                 df_corpus = load_full_nta_corpus()
                 dataset = {"train": df_corpus.to_dict(orient="records")}
 

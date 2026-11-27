@@ -1,70 +1,29 @@
 {
     "questions": [
         {
-            "question": "An isothermal reaction A -> products follows first-order kinetics as shown in the linear plot of ln([A]/[A]₀) versus time t (min). From the labeled coordinates, the first-order rate constant k is",
-            "option_A": "0.0100 min⁻¹",
-            "option_B": "0.0200 min⁻¹",
-            "option_C": "0.0300 min⁻¹",
-            "option_D": "0.0400 min⁻¹",
-            "correct_answer": "B",
-            "explanation": "For first-order, slope = -k. Here slope = -1.20/60 = -0.0200, so k = 0.0200 min⁻¹.",
+            "question": "In the first-order kinetic decay curve shown above, the half-life t½ can be read from the labeled coordinate. What percentage of the initial reactant A has reacted after 45 min at constant temperature?",
+            "option_A": "87.5% reacted",
+            "option_B": "75% reacted",
+            "option_C": "93.75% reacted",
+            "option_D": "50% reacted",
+            "correct_answer": "A",
+            "explanation": "t½ = 15 min. At t = 45 min (3 half-lives), fraction remaining = (1/2)³ = 1/8 = 12.5%, so reacted = 87.5%.",
             "question_type": "image",
             "question_format": "MCQ",
             "image_type": "graph",
-            "image_description": "First-order kinetics plot",
+            "image_description": "First-order multi-step plot",
             "generated_image": "D:\\Yoga\\Sem_5\\DL\\D12\\outputs\\generated_question_images\\graph_001.png",
             "image_path": "D:\\Yoga\\Sem_5\\DL\\D12\\outputs\\generated_question_images\\graph_001.png",
             "source": "image_generator",
             "difficulty_category": "computed_image",
             "verification": "deterministic_verified",
             "distractor_diagnostics": {
-                "A": "Misconception: Multiplied delta_t by 2 instead of computing reciprocal slope",
-                "B": "Scientifically verified correct answer path.",
-                "C": "Misconception: Confused natural logarithm ln with base-10 log factor 2.303",
-                "D": "Misconception: Doubled slope assuming two-reactant stoichiometry"
+                "A": "Scientifically verified correct answer path.",
+                "B": "Misconception: Evaluated at 2 half-lives (75% reacted) instead of 3 half-lives",
+                "C": "Misconception: Evaluated at 4 half-lives (93.75% reacted) instead of 3 half-lives",
+                "D": "Misconception: Evaluated at 1 half-life (50% remaining) instead of 3 half-lives"
             },
-            "dpo_pairs": [
-                {
-                    "prompt": "An isothermal reaction A -> products follows first-order kinetics as shown in the linear plot of ln([A]/[A]₀) versus time t (min). From the labeled coordinates, the first-order rate constant k is",
-                    "chosen": "0.0100 min⁻¹",
-                    "rejected": "-0.0200 min⁻¹",
-                    "metadata": {
-                        "topic": "Chemical Kinetics",
-                        "difficulty": "Moderate",
-                        "chosen_score": 0.9169,
-                        "rejected_score": 0.0,
-                        "chosen_diagnostic": "Misconception: Multiplied delta_t by 2 instead of computing reciprocal slope",
-                        "rejected_diagnostic": "Trivial negative rate constant sign mistake"
-                    }
-                },
-                {
-                    "prompt": "An isothermal reaction A -> products follows first-order kinetics as shown in the linear plot of ln([A]/[A]₀) versus time t (min). From the labeled coordinates, the first-order rate constant k is",
-                    "chosen": "0.0300 min⁻¹",
-                    "rejected": "-0.0200 min⁻¹",
-                    "metadata": {
-                        "topic": "Chemical Kinetics",
-                        "difficulty": "Moderate",
-                        "chosen_score": 0.8771,
-                        "rejected_score": 0.0,
-                        "chosen_diagnostic": "Misconception: Confused natural logarithm ln with base-10 log factor 2.303",
-                        "rejected_diagnostic": "Trivial negative rate constant sign mistake"
-                    }
-                },
-                {
-                    "prompt": "An isothermal reaction A -> products follows first-order kinetics as shown in the linear plot of ln([A]/[A]₀) versus time t (min). From the labeled coordinates, the first-order rate constant k is",
-                    "chosen": "0.0400 min⁻¹",
-                    "rejected": "-0.0200 min⁻¹",
-                    "metadata": {
-                        "topic": "Chemical Kinetics",
-                        "difficulty": "Moderate",
-                        "chosen_score": 0.7176,
-                        "rejected_score": 0.0,
-                        "chosen_diagnostic": "Misconception: Doubled slope assuming two-reactant stoichiometry",
-                        "rejected_diagnostic": "Trivial negative rate constant sign mistake"
-                    }
-                }
-            ],
-            "image_family": "g_first_order",
+            "image_family": "g_exp_decay",
             "topic": "Chemical Kinetics",
             "difficulty": "Moderate",
             "self_critic": {
@@ -140,40 +99,6 @@
                 }
             ],
             "image_family": "g_arrhenius",
-            "topic": "Chemical Kinetics",
-            "difficulty": "Moderate",
-            "self_critic": {
-                "passed": true,
-                "unique_answer": true,
-                "plausible_distractors": true,
-                "mode": "rubric_fallback",
-                "reason": "Passed uniqueness, clarity, and distractor plausibility checks."
-            }
-        },
-        {
-            "question": "In the first-order kinetic decay curve shown above, the half-life t½ can be read from the labeled coordinate. What percentage of the initial reactant A has reacted after 75 min at constant temperature?",
-            "option_A": "87.5% reacted",
-            "option_B": "50% reacted",
-            "option_C": "93.75% reacted",
-            "option_D": "75% reacted",
-            "correct_answer": "A",
-            "explanation": "t½ = 25 min. At t = 75 min (3 half-lives), fraction remaining = (1/2)³ = 1/8 = 12.5%, so reacted = 87.5%.",
-            "question_type": "image",
-            "question_format": "MCQ",
-            "image_type": "graph",
-            "image_description": "First-order multi-step plot",
-            "generated_image": "D:\\Yoga\\Sem_5\\DL\\D12\\outputs\\generated_question_images\\graph_003.png",
-            "image_path": "D:\\Yoga\\Sem_5\\DL\\D12\\outputs\\generated_question_images\\graph_003.png",
-            "source": "image_generator",
-            "difficulty_category": "computed_image",
-            "verification": "deterministic_verified",
-            "distractor_diagnostics": {
-                "A": "Scientifically verified correct answer path.",
-                "B": "Misconception: Evaluated at 1 half-life (50% remaining) instead of 3 half-lives",
-                "C": "Misconception: Evaluated at 4 half-lives (93.75% reacted) instead of 3 half-lives",
-                "D": "Misconception: Evaluated at 2 half-lives (75% reacted) instead of 3 half-lives"
-            },
-            "image_family": "g_zero_order_two_step",
             "topic": "Chemical Kinetics",
             "difficulty": "Moderate",
             "self_critic": {

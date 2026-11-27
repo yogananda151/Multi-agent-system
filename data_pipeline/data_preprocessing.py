@@ -5,6 +5,9 @@ Filters to 3,247 clean text-only questions (excluding 1,841 image-dependent item
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import re
 import json
 import random
@@ -388,6 +391,10 @@ def main():
 
     preprocessor = ChemistryDataPreprocessor()
     preprocessor.run(output_file=args.output, use_full_nta_corpus=args.full_corpus)
+
+
+def clean_dataset(output_file=CLEANED_DATA_PATH):
+    return ChemistryDataPreprocessor().run(output_file=output_file)
 
 
 if __name__ == "__main__":

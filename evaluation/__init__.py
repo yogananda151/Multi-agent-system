@@ -6,14 +6,11 @@ Formal benchmarking and difficulty estimation:
 - Automated Bloom's cognitive taxonomy & difficulty estimator
 """
 
-try:
-    from evaluate_quality import QualityEvaluator
-    from difficulty_estimator import DifficultyEstimator
-except ImportError:
-    from .evaluate_quality import QualityEvaluator
-    from .difficulty_estimator import DifficultyEstimator
+from .evaluate_quality import QualityEvaluator, evaluate_questions
+from .difficulty_estimator import DifficultyEstimator
 
 __all__ = [
     "QualityEvaluator",
+    "evaluate_questions",
     "DifficultyEstimator",
 ]

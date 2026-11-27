@@ -18,11 +18,12 @@ from config import (
     AGENT4_OUTPUT_HTML,
     AGENT4_OUTPUT_DOCX,
 )
-from agent_1_requirement_analysis import RequirementAnalysisAgent
-from vector_store import ChemistryVectorStore
-from hybrid_graph_rag import HybridGraphRAGEngine
-from agent_3_prompt_construction import PromptConstructionAgent
-from agent_4_question_generation import MultimodalChemistryAgent
+from agents import (
+    RequirementAnalysisAgent,
+    PromptConstructionAgent,
+    MultimodalChemistryAgent,
+)
+from rag import ChemistryVectorStore, HybridGraphRAGEngine
 from pipeline import ChemistryMultiAgentPipeline
 
 
@@ -173,7 +174,7 @@ class TestChemistrySystem(unittest.TestCase):
     def test_10_kg_has_correct_option_propagation(self):
         """Test HAS_CORRECT_OPTION edges propagate to correct_option field in KG and Vector Store."""
         import networkx as nx
-        from knowledge_graph import propagate_correct_options
+        from rag import propagate_correct_options
 
         # 1. Build synthetic test graph with edge relation HAS_CORRECT_OPTION and None correct_option
         G = nx.DiGraph()
@@ -267,8 +268,8 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_12_specialized_agents_and_cross_chapter_pairer(self):
         """Test Constraint, Formulation, Distractor, Verification agents and KG Cross-Chapter Pairer."""
-        from specialized_agents import ConstraintAgent, FormulationAgent, DistractorAgent, VerificationAgent
-        from cross_chapter_pairer import CrossChapterPairer
+        from agents import ConstraintAgent, FormulationAgent, DistractorAgent, VerificationAgent
+        from rag import CrossChapterPairer
 
         # 1. Constraint Agent
         c_agent = ConstraintAgent()
@@ -307,7 +308,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_13_full_nta_corpus_and_preprocessing(self):
         """Test full NTA 2002–2025 corpus (5,088 questions) and text-only preprocessing."""
-        from data_preprocessing import load_full_nta_corpus, is_text_only, ChemistryDataPreprocessor
+        from data_pipeline import load_full_nta_corpus, is_text_only, ChemistryDataPreprocessor
 
         df = load_full_nta_corpus()
         self.assertEqual(len(df), 5088)
@@ -328,7 +329,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_14_ncert_textbook_retriever_chroma(self):
         """Test NCERT textbook retrieval using ChromaDB and FastEmbed (BAAI/bge-small-en-v1.5)."""
-        from textbook_retrieval import NCERTTextbookRetriever
+        from rag import NCERTTextbookRetriever
 
         retriever = NCERTTextbookRetriever()
         stats = retriever.get_stats()
@@ -348,7 +349,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_15_sft_export_uses_identical_verified_objects(self):
         """Test that SFT JSONL dataset export consumes identical verified in-memory objects."""
-        from agent_4_question_generation import MultimodalChemistryAgent, export_sft_dataset
+        from agents import MultimodalChemistryAgent, export_sft_dataset
         from config import SFT_OUTPUT_JSONL
 
         agent = MultimodalChemistryAgent()
@@ -373,8 +374,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_16_matrix_match_generation_validation_and_export(self):
         """Test JEE Advanced Matrix-Match parsing, generation, deterministic validation, and HTML/DOCX table export."""
-        from agent_1_requirement_analysis import RequirementAnalysisAgent
-        from agent_4_question_generation import MultimodalChemistryAgent, generate_matrix_match_question
+        from agents import RequirementAnalysisAgent, MultimodalChemistryAgent, generate_matrix_match_question
         from verification.deterministic_validator import DeterministicValidator
         from config import AGENT4_OUTPUT_HTML, AGENT4_OUTPUT_DOCX
 
@@ -437,8 +437,8 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_18_ncert_rag_and_global_communities_in_agent2_agent3(self):
         """Test NCERT Chroma passages and GraphRAG global communities wired into Agent 2 & Agent 3."""
-        from hybrid_graph_rag import HybridGraphRAGEngine
-        from agent_3_prompt_construction import PromptConstructionAgent
+        from rag import HybridGraphRAGEngine
+        from agents import PromptConstructionAgent
 
         rag = HybridGraphRAGEngine()
         reqs = {"Topic": "Chemical Kinetics", "Difficulty": "Hard", "Number": 2}
@@ -458,8 +458,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_19_dpo_distractor_ranker_and_verification_logging(self):
         """Test DPO DistractorRanker, SelfCriticEvaluator, verification_log.json, and DPO pairs JSONL."""
-        from specialized_agents import DistractorRanker
-        from agent_4_question_generation import MultimodalChemistryAgent
+        from agents import DistractorRanker, MultimodalChemistryAgent
         from config import VERIFICATION_LOG_PATH, DPO_PAIRS_JSONL
 
         ranker = DistractorRanker()
@@ -493,9 +492,8 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_20_difficulty_estimator_and_evaluation_benchmark(self):
         """Test Cognitive Load DifficultyEstimator and 4-metric evaluate_quality benchmark."""
-        from difficulty_estimator import DifficultyEstimator
-        from evaluate_quality import evaluate_questions
-        from agent_4_question_generation import MultimodalChemistryAgent
+        from evaluation import DifficultyEstimator, evaluate_questions
+        from agents import MultimodalChemistryAgent
         from config import EVALUATION_REPORT_PATH
 
         agent4 = MultimodalChemistryAgent()
@@ -515,8 +513,7 @@ class TestChemistrySystem(unittest.TestCase):
 
     def test_21_sft_stratified_splits_and_qlora_dry_run(self):
         """Test 80/10/10 stratified SFT train/val/test splits and QLoRA dry-run recipe validation."""
-        from build_sft_dataset import build_sft_splits
-        from qlora_finetune import run_qlora_finetuning
+        from training import build_sft_splits, run_qlora_finetuning
         from config import (
             SFT_AUGMENTED_TRAIN_JSONL,
             SFT_AUGMENTED_VAL_JSONL,

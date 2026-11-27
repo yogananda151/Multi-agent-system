@@ -13,6 +13,9 @@ Recipe (Paper Table V / Priority 8):
 """
 
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import json
 import argparse
 from typing import Dict, Any
@@ -100,7 +103,7 @@ def build_sft_training_args(
 def load_sft_splits(train_path: str = SFT_AUGMENTED_TRAIN_JSONL, val_path: str = SFT_AUGMENTED_VAL_JSONL):
     """Loads train and validation JSONL splits and formats into 'text' column."""
     if not os.path.exists(train_path) or not os.path.exists(val_path):
-        from build_sft_dataset import build_sft_splits
+        from training.build_sft_dataset import build_sft_splits
         build_sft_splits()
 
     ds = load_dataset("json", data_files={"train": train_path, "validation": val_path})
@@ -214,6 +217,9 @@ def main():
         learning_rate=args.lr,
         dry_run=args.dry_run,
     )
+
+
+train_qlora = run_qlora_finetuning
 
 
 if __name__ == "__main__":
